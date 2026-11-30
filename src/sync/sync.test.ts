@@ -81,6 +81,11 @@ describe('merge rules', () => {
     expect(resolveMonth(month('m', t1), month('m', t2), true)).toEqual({ winner: 'remote', conflict: true });
     expect(resolveMonth(month('m', t2), month('m', t1), true)).toEqual({ winner: 'local', conflict: false });
   });
+  it('never lets a newer empty local month beat a cloud month that has data', () => {
+    const real = month('m', t1, { saidas: [{ id: 's', kind: 'saida', tipo: 'Geral', descricao: 'Luz', valor: 1, pago: false }] });
+    expect(resolveMonth(month('m', t2), real, true)).toEqual({ winner: 'remote', conflict: false });
+    expect(resolveMonth(month('m', t2), month('m', t1), true).winner).toBe('local');
+  });
   it('merges recurrences per item', () => {
     const merged = mergeRecorrencias([rec('a', t2, 'local'), rec('b', t1)], [rec('a', t1, 'remote'), rec('c', t1)]);
     expect(merged.map(r => [r.id, r.descricao])).toEqual([['a', 'local'], ['b', 'b'], ['c', 'c']]);
@@ -163,6 +168,20 @@ describe('syncOnce', () => {
     await syncOnce(remote, a, key);
     expect((await a.getMonths())[0].label).toBe('B');
     expect(remote.rows.get('2026-01')!.version).toBe(3);
+  });
+
+  it('a fresh device that started from scratch does not wipe the cloud month', async () => {
+    const remote = new FakeRemote();
+    const a = new FakeLocal();
+    await a.putMonth(month('2026-11', '2026-01-01T00:00:00Z', { dividas: [{ id: 'd', categoria: 'Empréstimo', descricao: 'X', valor: 10 }] }));
+    await syncOnce(remote, a, key);
+
+    const phone = new FakeLocal();
+    await phone.putMonth(month('2026-11', '2026-02-01T00:00:00Z'));
+    const result = await syncOnce(remote, phone, key);
+    expect(result.pushed).toBe(0);
+    expect((await phone.getMonths())[0].dividas).toHaveLength(1);
+    expect(remote.rows.get('2026-11')!.version).toBe(1);
   });
 
   it('keeps local-only recurrences while adopting remote ones', async () => {
