@@ -7,6 +7,9 @@ const LAST_EXPORT_KEY = 'contas:lastExportAt';
 
 export const getLastExportAt = (): number | null => Number(localStorage.getItem(LAST_EXPORT_KEY)) || null;
 
+/** Call only after the file was actually saved or shared, so cancelling does not hide the backup reminder. */
+export const markExported = () => localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
+
 export class ContasDatabase extends Dexie {
   months!: Table<MonthRecord, string>;
   recorrencias!: Table<Recorrencia, string>;
@@ -36,7 +39,6 @@ export async function exportDatabaseToJson(deviceTag = 'Dispositivo'): Promise<s
     months: await db.months.orderBy('id').toArray(),
     recorrencias: await db.recorrencias.toArray()
   };
-  localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
   return JSON.stringify(payload, null, 2);
 }
 

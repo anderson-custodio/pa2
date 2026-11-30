@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Download, Upload, Share2, X, Check, AlertTriangle } from 'lucide-react';
-import { exportDatabaseToJson, importDatabaseFromJson } from '../utils/db';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { exportDatabaseToJson, importDatabaseFromJson, markExported } from '../utils/db';
+
+const isNative = Capacitor.isNativePlatform();
+const backupFileName = () => `contas_db_${new Date().toISOString().slice(0, 10)}.json`;
+const isCancel = (err: unknown) => /cancel/i.test(err instanceof Error ? err.message : String(err));
 
 interface Props {
   onClose: () => void;
@@ -21,32 +28,43 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
   }, []);
 
   const handleDownloadJson = async () => {
-    const json = await exportDatabaseToJson('Anderson-Web/Android');
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    const json = await exportDatabaseToJson('Web');
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a');
-    const dateTag = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `contas_db_${dateTag}.json`;
+    a.download = backupFileName();
     a.click();
     URL.revokeObjectURL(url);
+    markExported();
+    setError('');
     setStatus('Backup JSON exportado! Salve na pasta compartilhada do Google Drive.');
   };
 
+  // The Android share sheet lists Drive ("Salvar no Drive") and lets the user pick the folder.
   const handleShareNative = async () => {
-    const json = await exportDatabaseToJson('Mobile-Share');
-    const dateTag = new Date().toISOString().slice(0, 10);
-    const file = new File([json], `contas_db_${dateTag}.json`, { type: 'application/json' });
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        title: 'Base PA2',
-        text: 'Backup atualizado para sincronização',
-        files: [file]
-      });
-      setStatus('Compartilhado com sucesso!');
-    } else {
-      await handleDownloadJson();
+    setError('');
+    try {
+      const json = await exportDatabaseToJson(isNative ? 'Android' : 'Web-Share');
+      const fileName = backupFileName();
+      if (isNative) {
+        const { uri } = await Filesystem.writeFile({
+          path: fileName,
+          data: json,
+          directory: Directory.Cache,
+          encoding: Encoding.UTF8
+        });
+        await Share.share({ title: 'Backup PA2', dialogTitle: 'Salvar backup do PA2', files: [uri] });
+      } else {
+        const file = new File([json], fileName, { type: 'application/json' });
+        if (!navigator.canShare?.({ files: [file] })) return handleDownloadJson();
+        await navigator.share({ title: 'Backup PA2', files: [file] });
+      }
+      markExported();
+      setStatus('Backup enviado.');
+    } catch (err: unknown) {
+      if (isCancel(err)) return setStatus('Envio cancelado.');
+      setStatus('');
+      setError(`Erro ao enviar o backup: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -89,13 +107,15 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
           {window.location.protocol}//{window.location.host || '(arquivo local)'}
         </p>
 
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            onClick={handleDownloadJson}
-            className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-3 px-3 rounded-xl transition"
-          >
-            <Download className="w-4 h-4" /> Baixar JSON
-          </button>
+        <div className={isNative ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5'}>
+          {!isNative && (
+            <button
+              onClick={handleDownloadJson}
+              className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-3 px-3 rounded-xl transition"
+            >
+              <Download className="w-4 h-4" /> Baixar JSON
+            </button>
+          )}
           <button
             onClick={handleShareNative}
             className="flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-3 px-3 rounded-xl transition"
