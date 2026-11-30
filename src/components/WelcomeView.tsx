@@ -1,12 +1,14 @@
 import React, { useRef, useState } from 'react';
-import { Upload, FilePlus2 } from 'lucide-react';
+import { Upload, FilePlus2, Cloud } from 'lucide-react';
 import { db, importDatabaseFromJson } from '../utils/db';
 import { createEmptyMonth } from '../utils/calculations';
+import { SyncSettings } from './SyncSettings';
 
 export const WelcomeView: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showSync, setShowSync] = useState(false);
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -50,6 +52,18 @@ export const WelcomeView: React.FC = () => {
       >
         <FilePlus2 className="w-4 h-4" /> Começar do zero
       </button>
+      <button
+        onClick={() => setShowSync(open => !open)}
+        disabled={busy}
+        className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold py-3 rounded-xl transition"
+      >
+        <Cloud className="w-4 h-4" /> Configurar sincronização
+      </button>
+      {showSync && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <SyncSettings />
+        </div>
+      )}
 
       {error && (
         <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 p-3 rounded-xl">{error}</p>

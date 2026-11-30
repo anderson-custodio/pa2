@@ -1,6 +1,14 @@
 import Dexie, { Table } from 'dexie';
 import { BackupPayload, MonthRecord, Recorrencia } from '../types/finance';
 
+/** `key` row holds the non-extractable AES key; `entry:<id>` rows hold the last synced version and content hash. */
+export interface SyncMetaRow {
+  id: string;
+  key?: CryptoKey;
+  version?: number;
+  hash?: string;
+}
+
 export const SCHEMA_VERSION = 2;
 const LAST_SYNC_KEY = 'contas:lastSyncAt';
 const LAST_EXPORT_KEY = 'contas:lastExportAt';
@@ -13,6 +21,7 @@ export const markExported = () => localStorage.setItem(LAST_EXPORT_KEY, String(D
 export class ContasDatabase extends Dexie {
   months!: Table<MonthRecord, string>;
   recorrencias!: Table<Recorrencia, string>;
+  syncMeta!: Table<SyncMetaRow, string>;
 
   constructor() {
     super('ContasPatrimonioDB');
@@ -25,6 +34,8 @@ export class ContasDatabase extends Dexie {
         await tx.table('months').clear();
         await tx.table('recorrencias').clear();
       });
+    // v9 only adds a table; existing data is untouched.
+    this.version(9).stores({ months: 'id', recorrencias: 'id', syncMeta: 'id' });
   }
 }
 

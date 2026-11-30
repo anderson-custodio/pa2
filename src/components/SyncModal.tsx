@@ -3,6 +3,7 @@ import { Download, Upload, Share2, X, Check, AlertTriangle } from 'lucide-react'
 import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { SyncSettings } from './SyncSettings';
 import { exportDatabaseToJson, importDatabaseFromJson, markExported } from '../utils/db';
 
 const isNative = Capacitor.isNativePlatform();
@@ -91,13 +92,17 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-100">Backup e sincronização</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-200">
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <SyncSettings />
+
+        <hr className="border-slate-800" />
 
         <p className="text-xs text-slate-400 leading-relaxed">
           Seus dados ficam salvos localmente no aparelho (IndexedDB). Para sincronizar com sua esposa, exporte o arquivo JSON para a pasta compartilhada no Google Drive ou importe a versão mais recente dela.

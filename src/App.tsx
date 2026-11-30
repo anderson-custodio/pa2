@@ -5,6 +5,10 @@ import {
   Landmark,
   BarChart3,
   CloudCog,
+  CloudOff,
+  RefreshCw,
+  Check,
+  AlertTriangle,
   CopyPlus,
   Calendar,
   Repeat
@@ -19,6 +23,8 @@ import { DashboardView } from './components/DashboardView';
 import { RecurrencesView } from './components/RecurrencesView';
 import { SyncModal } from './components/SyncModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { startSync } from './sync/controller';
+import { useSyncState } from './sync/useSync';
 
 const SELECT_CLASS =
   'bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-500';
@@ -27,6 +33,13 @@ type Tab = 'fluxo' | 'patrimonio' | 'dashboard' | 'recorrencias';
 
 const BACKUP_MAX_AGE_DAYS = 7;
 const DAY_MS = 86_400_000;
+
+const SYNC_INDICATORS = {
+  syncing: { title: 'Sincronizando...', icon: <RefreshCw className="w-4 h-4 text-sky-400 animate-spin" /> },
+  idle: { title: 'Sincronizado com a nuvem', icon: <Check className="w-4 h-4 text-emerald-400" /> },
+  offline: { title: 'Sem conexão: sincroniza quando voltar', icon: <CloudOff className="w-4 h-4 text-amber-400" /> },
+  error: { title: 'Erro na sincronização', icon: <AlertTriangle className="w-4 h-4 text-rose-400" /> }
+} as const;
 
 const backupWarning = (lastExportAt: number | null): string | null => {
   if (lastExportAt === null) return 'Sem backup';
@@ -39,9 +52,11 @@ export function App() {
   const [selectedMonthId, setSelectedMonthId] = useState<string>('');
   const [showSync, setShowSync] = useState(false);
   const [lastExportAt, setLastExportAt] = useState(getLastExportAt);
+  const syncState = useSyncState();
 
   useEffect(() => {
     navigator.storage?.persist?.();
+    startSync();
   }, []);
 
   const closeSync = () => {
@@ -59,7 +74,8 @@ export function App() {
   }, [months, selectedMonthId]);
 
   const currentMonth = months.find(m => m.id === selectedMonthId);
-  const warning = backupWarning(lastExportAt);
+  const warning = syncState.status === 'idle' ? null : backupWarning(lastExportAt);
+  const syncIndicator = syncState.status === 'off' ? null : SYNC_INDICATORS[syncState.status];
   const years = [...new Set(months.map(m => m.id.slice(0, 4)))];
   const selectedYear = selectedMonthId.slice(0, 4);
 
@@ -146,6 +162,19 @@ export function App() {
                 className="text-[10px] font-medium px-2 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300"
               >
                 {warning}
+              </button>
+            )}
+            {syncIndicator && (
+              <button
+                onClick={() => setShowSync(true)}
+                title={
+                  syncState.status === 'error' && syncState.message
+                    ? `${syncIndicator.title}: ${syncState.message}`
+                    : syncIndicator.title
+                }
+                className="p-1.5"
+              >
+                {syncIndicator.icon}
               </button>
             )}
             <button

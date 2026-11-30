@@ -141,6 +141,29 @@ the debt balance is updated manually from the bank statement.
   (`contas:lastSyncAt`). Mode `replace` asks for confirmation and replaces everything.
 - `navigator.storage.persist()` is requested on startup; the backup modal shows the result and the origin.
 
+### Cloud sync (`src/sync/`, UI in `SyncSettings`)
+
+Optional end-to-end encrypted sync between the two devices through Supabase. The manual JSON backup remains.
+
+- Supabase table `pa2_sync`, primary key `(owner, id)`: `owner` (uuid, defaults to `auth.uid()`), `id` (`YYYY-MM` per
+  month, plus the fixed id `recorrencias`), `payload` (encrypted text), `version` (integer), `device`, `updated_at`.
+  RLS is on with four policies (select/insert/update/delete) all requiring `owner = auth.uid()`; `anon` has no grants,
+  `authenticated` has select/insert/update/delete. Sign-ups are disabled in the Supabase project.
+- One shared Supabase account for the couple (e-mail + password, entered in the app). The publishable key is public by
+  design; protection comes from RLS plus encryption. The secret key must never be used in the app (the form rejects `sb_secret_`).
+- Encryption: AES-GCM key derived with PBKDF2 from a shared passphrase (salt = account user id, so both devices derive the
+  same key). The key is a non-extractable `CryptoKey` kept in the Dexie table `syncMeta`; the passphrase and passwords are
+  never persisted. Losing the passphrase makes the cloud copy unreadable.
+- Config (`url`, publishable key, e-mail) lives in localStorage; the Supabase session persists under `pa2-auth`.
+- Push is per month with compare-and-set on `version` (`insert`, or `update ... where version = expected`); a lost race
+  re-pulls and retries.
+- Triggers: 2 s debounce after any Dexie change, window focus, `online`, visibility change and app startup (`startSync()`).
+- Merge: months are last-write-wins by `updatedAt`; local edits that were never uploaded and lost are reported as
+  conflicts (warning in `SyncSettings`). Recurrences are merged per item (newest `updatedAt` wins).
+- Dexie v9 only adds the `syncMeta` table. `disableSync()` signs out, clears config and `syncMeta`, and keeps local data.
+- Header indicator next to "Backup": spinner (syncing), check (idle), `CloudOff` (offline), alert (error). The stale-backup
+  badge is hidden while status is idle.
+
 ## Migration (`scripts/migrate_xlsx_to_json.py`)
 
 The workbook changed layout over time; the parser finds blocks by the row-1 headers, never by fixed columns.
@@ -212,7 +235,7 @@ private anyway. A CI build (e.g. GitHub Actions on a private repo) needs a fixed
 - `diaVencimento` is editable only on recurrences, not on one-off items.
 - PNG icons have transparent corners (may look off as maskable icons).
 - Ideas not implemented: budget per Categoria, net-worth variation split into contributions vs returns.
-- The project is not a git repository yet; initialize one before larger changes.
+- Cloud sync: months merge per whole month (not per item) and there is no Realtime push; devices converge on the next trigger.
 
 ## Conventions
 
