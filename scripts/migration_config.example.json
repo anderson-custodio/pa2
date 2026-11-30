@@ -1,0 +1,11 @@
+{
+  "investmentRenames": { "Old investment name": "New investment name" },
+  "vinculosByTipo": {
+    "Consórcio Carro": [
+      { "alvo": "dividas", "nome": "Consórcio Carro", "operacao": "subtrai" },
+      { "alvo": "bensDireitos", "nome": "Carro", "operacao": "soma" }
+    ]
+  },
+  "tipoRules": [["text in description (lowercase)", "Categoria"]],
+  "loanDebts": ["Debt description treated as a personal loan"]
+}

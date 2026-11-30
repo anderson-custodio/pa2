@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-html/
+
+# Personal financial data: keep it on the devices and in Google Drive, never in the repository.
+Contas.xlsx
+contas_db.json
+contas_db_*.json
+migration_report.md
+scripts/migration_config.local.json

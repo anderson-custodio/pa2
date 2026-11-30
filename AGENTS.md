@@ -1,0 +1,222 @@
+# PA2 (Patrimônio a Dois): agent guide
+
+Local-first personal finance app (monthly cash flow, investments, net worth) for a couple.
+It replaces the Google Sheets workbook `Contas.xlsx`. No backend: all data lives in the
+device's IndexedDB, and the two devices sync by exchanging a JSON backup file (Google Drive).
+
+UI text is Brazilian Portuguese. Code, comments, docs and commits are English.
+
+## Quick reference
+
+| Task | Command |
+|---|---|
+| Install | `npm install` |
+| Dev server | `npm run dev` (http://localhost:5173) |
+| Tests | `npm test` (Vitest, `src/utils/calculations.test.ts`) |
+| Type check | `npx tsc --noEmit` |
+| PWA build | `npm run build` (output `dist/`, with service worker) |
+| Single-file build | `npm run build:html` (output `dist-html/index.html`, runs from `file://`, no service worker) |
+| Re-migrate the workbook | `python scripts/migrate_xlsx_to_json.py Contas.xlsx contas_db.json migration_report.md` (needs `openpyxl`) |
+
+Definition of done for any change: `npx tsc --noEmit` clean, `npm test` green, `npm run build` succeeds.
+
+## Stack
+
+React 18, TypeScript (strict), Vite 5, Tailwind 3, Dexie 4 (IndexedDB) with `dexie-react-hooks`,
+Recharts 2, lucide-react, vite-plugin-pwa, vite-plugin-singlefile, Vitest 2.
+Target `ES2020` (no `Array.prototype.at`, use `slice(-1)[0]`).
+
+## Layout
+
+```
+Contas.xlsx                      source workbook (input of the migration only)
+contas_db.json                   migrated data (schema v2); git-ignored, imported once per device
+migration_report.md              totals recalculated vs cached in the sheet, with causes (git-ignored)
+scripts/migrate_xlsx_to_json.py  workbook -> contas_db.json
+src/types/finance.ts             data model (single source of truth for shapes)
+src/utils/calculations.ts        all business rules (pure functions, unit tested)
+src/utils/db.ts                  Dexie schema, export/import (sync), backup timestamps
+src/App.tsx                      header (year/month selects, Novo mês, Backup), tabs, update handler
+src/components/MonthlyFlowView   "Fluxo Mensal": inflows/outflows, due list, vínculos
+src/components/PatrimonyView     "Patrimônio": rates, investments, debts, assets, receivables
+src/components/DashboardView     "Dashboard": charts over months
+src/components/RecurrencesView   "Recorrências": recurring bills/incomes
+src/components/SyncModal         "Backup e sincronização": export/import JSON
+src/components/VinculosEditor    shared editor for links (vínculos)
+src/components/ErrorBoundary     fallback UI instead of a blank screen
+src/components/WelcomeView       first run (empty DB): "Importar backup" or "Começar do zero"
+.gitignore                       excludes node_modules, builds and all personal data files
+vite.config.ts                   PWA build; vite.single.config.ts: single-file build
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+  X[Contas.xlsx] -->|migrate_xlsx_to_json.py| J[contas_db.json]
+  J -->|user imports on first run| D[(IndexedDB via Dexie<br/>months, recorrencias)]
+  D -->|useLiveQuery| A[App.tsx]
+  A --> F[Fluxo Mensal]
+  A --> P[Patrimônio]
+  A --> G[Dashboard]
+  A --> R[Recorrências]
+  A --> S[Backup modal]
+  S -->|export JSON| Drive[(Google Drive file)]
+  Drive -->|import JSON, merge by updatedAt| S
+  P -->|USD/BTC| CB[api.coinbase.com]
+```
+
+Writes: views call `onUpdate(updater)`; `App.tsx` runs the updater inside a Dexie `rw` transaction
+on the month read fresh from the DB by id. Never write a month object captured from props
+(two quick taps would overwrite each other). Flow items are always changed through
+`upsertFlowItem` / `removeFlowItem` because they apply the vínculo side effects.
+
+## Data model (`src/types/finance.ts`)
+
+- `MonthRecord` (`id` = `YYYY-MM`, `label` = `Nov 26`, `updatedAt` ISO): `rates`, `saidas`, `entradas`,
+  `investimentos`, `emprestados`, `dividas`, `bensDireitos`. One record per month; balances are snapshots.
+- `CashFlowItem`: `kind` (`saida`/`entrada`), `tipo` (shown as "Categoria"), `descricao`, `valor` (always positive),
+  `pago`, optional `parcelaAtual/parcelaTotal`, `recorrenciaId`, `diaVencimento`, `vinculos`, `valorSugerido`
+  (last known value, hint for variable bills; `valor = 0` means "no value yet").
+- `Recorrencia`: template for new months. `valorFixo: number | null` (null = variable), `diaVencimento`,
+  `mesInicial` + `parcelaTotal` for installments, `vinculos`, `ativo`, `updatedAt`.
+- `InvestmentItem`: `valorBrl` (manual value), optional `ticker` + `quantidade` + `moeda` (auto-priced),
+  `vencimento` (ISO, liquidity date), `liquidezDias` (used when no `vencimento`), `contaNoSaldo`,
+  `vestingEm` (ISO vesting date for RSU tranches; overrides `contaNoSaldo`).
+- `ExchangeRates`: `usdBrl`, `btcBrl`, `precos: Record<ticker, price in own currency>` (e.g. ABC, XYZ).
+- `DebtItem` (`categoria`: Cartão/Financiamento/Empréstimo), `AssetItem`, `ReceivableItem`: `descricao` + `valor`.
+- `BackupPayload`: `schemaVersion` (2), `exportedAt`, `deviceTag`, `months`, `recorrencias`.
+
+## Business rules (`src/utils/calculations.ts`)
+
+All totals are computed from items at read time; nothing aggregated is stored. Money is rounded to cents
+(`round2`) at every sum to avoid float drift.
+
+| Concept | Rule |
+|---|---|
+| Patrimônio líquido (`saldoProjetado`) | vested investments + bens & direitos + a receber − dívidas |
+| Patrimônio potencial | patrimônio líquido + unvested investments |
+| Vested | `vestingEm <= month end` if set, else `contaNoSaldo !== false` |
+| Investment value | BTC: `quantidade × btcBrl`; ticker with price: `quantidade × precos[ticker] × (USD ? usdBrl : 1)`; else `valorBrl` |
+| Liquidity | days from the **month end** to `vencimento` (stable history), else `liquidezDias` |
+| Liquidity ladder | cumulative sum of vested investments with liquidity ≤ 0, 7, 30, 365, 730, 1095, 1825, 3650, 7300 days |
+| Comprometimento | total outflows ÷ total inflows × 100 (all items, paid or not) |
+| Comprometimento previsto | same, using `valor || valorSugerido` for items without a value; shown when `contasSemValor > 0` |
+| Semáforo | ≤ 70 % green, ≤ 90 % yellow, else red (`SEMAFORO`) |
+| Installment number | `monthsBetween(mesInicial, month) + 1`; recurrence inactive outside `1..parcelaTotal` |
+| Due list | unpaid outflows with `diaVencimento`, overdue or due within 7 days of today; day clamped to month end |
+| Gastos por tipo | sum of outflows per `tipo` (dashboard shows top 6 + "Outros"; legend click isolates one) |
+
+### New month (`generateNextMonth`)
+
+- Inflows/outflows come **only** from active recurrences (one-off items are not copied), unpaid.
+- Fixed recurrences get `valorFixo`; variable ones get `valor = 0` and `valorSugerido` from the matching item
+  of the source month (`recorrenciaId`, or same kind + tipo + description prefix).
+- Investments, debts, assets, receivables and rates carry over (new ids). Auto-priced investments get
+  `valorBrl` refreshed from the source month rates.
+- The header asks for confirmation when the current month still has unpaid outflows or items without value.
+
+### Vínculos (links)
+
+A flow item can carry `vinculos: { alvo, nome, operacao }[]`. While the item is **paid**, its value is added to
+or subtracted from the balance item with that name in the same month (`dividas`, `bensDireitos`, `emprestados`
+by `descricao`; `investimentos` by `nome`). `upsertFlowItem` reverts the previous version's effect and applies the
+new one, so unpay, value edits, target changes and deletion stay consistent. Auto-priced investments are not valid
+targets (`vinculoTargets`). Examples: installment of an asset bought in installments = −Dívida X, +Bem X; loan received = −A receber X;
+contribution/withdrawal = ±Investimento. Long mortgages should NOT be linked: installments are mostly interest, so
+the debt balance is updated manually from the bank statement.
+
+## Persistence and sync (`src/utils/db.ts`)
+
+- Dexie DB `ContasPatrimonioDB`, tables `months` (key `id`) and `recorrencias` (key `id`).
+- No data is bundled. With an empty `months` table the app shows `WelcomeView`: import a backup JSON (mode
+  `replace`, e.g. `contas_db.json` from Google Drive) or create an empty current month (`createEmptyMonth`).
+- **Version rule:** v8 is the first version with real user data. Any future Dexie version MUST migrate data in place
+  and NEVER clear tables (earlier versions cleared and reseeded test data). Bumping the version while another tab or
+  an open IndexedDB connection exists blocks the upgrade ("Carregando base local..." forever).
+- Export: JSON (`BackupPayload` v2) via download or Web Share API; records `contas:lastExportAt` in localStorage.
+  The header shows "Sem backup" / "Backup há N dias" after 7 days.
+- Import: rejects `schemaVersion < 2`. Mode `merge` = last-write-wins per month and per recurrence by `updatedAt`;
+  a conflict is reported when both the local and the incoming month changed since the last import on this device
+  (`contas:lastSyncAt`). Mode `replace` asks for confirmation and replaces everything.
+- `navigator.storage.persist()` is requested on startup; the backup modal shows the result and the origin.
+
+## Migration (`scripts/migrate_xlsx_to_json.py`)
+
+The workbook changed layout over time; the parser finds blocks by the row-1 headers, never by fixed columns.
+
+| Layout | Sheets | Blocks |
+|---|---|---|
+| A:T | Jul 23 to Out 23 | no `Tipo`, no `Pago` on inflows |
+| A:U | Nov 23 to Jun 24 | `Pago` on inflows |
+| A:X | Jul 24 onwards | `Tipo` columns, `Liquidez dias`, rates block (USD/BRL, BTC/BRL, stock tickers) |
+
+What it extracts: cached cell values (`data_only`), `Pago`, installments from descriptions (`16/420`, ignoring dates
+like `11/11`), due day from dates in descriptions, ticker/quantity from formulas (`=100*B$33*B$31`,
+`GOOGLEFINANCE("ABC")*1.5*B31`; missing prices are backed out from the cached value), `DATE(...)` liquidity
+formulas into `vencimento`, RSU tranches named by date into `RSU MM/YYYY` with `vestingEm`, unvested lines detected by name ("Não Concedida").
+Personal rules (investment renames, vínculos per category, extra category rules, personal-loan debts) are read from
+the git-ignored `scripts/migration_config.local.json` (format in `scripts/migration_config.example.json`). The "Invest." line inside Bens & Direitos is dropped (it
+duplicated the investments). Recurrences are derived from items present in ≥ 3 of the last 4 months (plus
+installments); the last month's items get `recorrenciaId`.
+
+`migration_report.md` lists every difference between recalculated and sheet totals. Known sheet bugs it documents:
+outflow sums that skip rows (`B2:B23` with items below), investment sums skipping row 2, the balance formula
+subtracting investments twice (Set 26 to Dez 26), Jul 23 counting investments twice, missing totals (Nov 25), and
+balances that counted unvested RSU (Jul 24 to Dez 25). The app's numbers are the corrected ones.
+
+## UI behavior worth knowing
+
+- Header: year + month selects (month list filtered by year; changing year keeps the month if it exists, else the
+  year's last month), "Novo mês", "Backup" with the stale-backup badge.
+- Fluxo Mensal: summary cards, Vencimentos card (tap = mark paid), items grouped by Categoria, tap row = toggle paid,
+  tap value = edit, "usar" applies `valorSugerido`, "Tornar recorrente", vínculos editor (chain icon).
+- Patrimônio: rates (USD/BTC refresh from Coinbase; stock prices are manual), "Novo ticker", investments with previous
+  value and variation, liquidity, "não vested" badge, warning when a ticker has no price; debts, assets and
+  receivables with previous value and variation.
+- Card bills are entered as one total per card (no CSV import, by user decision).
+
+## External services
+
+| Service | Use | Notes |
+|---|---|---|
+| `api.coinbase.com/v2/exchange-rates?currency=USD|BTC` | USD→BRL, BTC→BRL | No key, CORS `*`. Rounded to 4 decimals. |
+| AwesomeAPI | not used | Returns HTTP 429 `QuotaExceeded` without an API key. |
+| Yahoo `query1.finance.yahoo.com/v8/finance/chart/<T>` | not used yet | Has stock prices but sends no CORS header: blocked in browsers. Usable from a native HTTP client (see APK). |
+
+## Distribution status
+
+No hosting, by design. Options and their state:
+
+1. **Single HTML file** (`npm run build:html`): verified on macOS (WKWebView) from `file://`, data persisted across
+   reloads. Android Chrome behavior (opening local HTML, origin stability of IndexedDB) is untested.
+2. **Android APK with Capacitor 8** (CI in place). `capacitor.config.ts` (appId `io.github.andersoncustodio.pa2`,
+   `webDir: dist`, `CapacitorHttp` enabled so `fetch` uses native HTTP). `npm run build:android` builds the web app in
+   mode `capacitor` (no service worker, see `vite.config.ts`) and runs `cap sync android`. The native project lives in
+   `android/` (generated by `cap add android`; `assets/public` is git-ignored and recreated by the sync).
+   - `android/app/build.gradle` reads `VERSION_CODE`/`VERSION_NAME` and the signing config from env vars
+     (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+   - `.github/workflows/android.yml`: on push to `main` (or manual run) it runs the tests, builds, signs with the
+     keystore from repository secrets (`ANDROID_KEYSTORE_BASE64` + the three values above), verifies the signature
+     and publishes a GitHub Release `v1.0.<run>` with `pa2-1.0.<run>.apk`. `versionCode` = run number.
+   - The keystore and its password are kept outside the repo by the owner. Never replace them: an APK signed with
+     another key cannot update the installed app, and uninstalling wipes the app's IndexedDB.
+   - Stock quotes through Yahoo are not wired yet; with `CapacitorHttp` they can be fetched from the native app.
+
+Privacy: builds contain no personal data (verified by searching the bundles). The repository must not contain it
+either: `Contas.xlsx`, `contas_db.json`, `contas_db_*.json` and `migration_report.md` are git-ignored. Keep the repo
+private anyway. A CI build (e.g. GitHub Actions on a private repo) needs a fixed signing keystore stored in secrets.
+
+## Known gaps and ideas
+
+- `diaVencimento` is editable only on recurrences, not on one-off items.
+- PNG icons have transparent corners (may look off as maskable icons).
+- Ideas not implemented: budget per Categoria, net-worth variation split into contributions vs returns.
+- The project is not a git repository yet; initialize one before larger changes.
+
+## Conventions
+
+- Keep business rules in `calculations.ts` as pure functions with tests; views stay thin.
+- Comments only for non-obvious WHY. No emojis in code or docs.
+- Tests use only synthetic data. After changing the migration, re-run it locally and read `migration_report.md`:
+  it is the validation against the workbook.
