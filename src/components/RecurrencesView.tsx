@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, Trash2, Pencil, ToggleLeft, ToggleRight, X } from 'lucide-react';
+import { CalendarPlus, Plus, Trash2, Pencil, ToggleLeft, ToggleRight, X } from 'lucide-react';
 import { FlowKind, Recorrencia, Vinculo } from '../types/finance';
-import { applyRecurrenceToMonths, formatBRL, monthLabel, parcelaForMonth, shiftMonth } from '../utils/calculations';
+import { addRecurrenceToMonth, applyRecurrenceToMonths, formatBRL, monthLabel, parcelaForMonth, shiftMonth } from '../utils/calculations';
 import { db } from '../utils/db';
 import { VinculosEditor, formatVinculos } from './VinculosEditor';
 
@@ -78,6 +78,7 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
   const recorrencias = useLiveQuery(() => db.recorrencias.toArray(), []) ?? [];
   const latestMonth = useLiveQuery(() => db.months.orderBy('id').last(), []);
   const [form, setForm] = useState<FormState | null>(null);
+  const [notice, setNotice] = useState('');
 
   const patch = (changes: Partial<FormState>) => setForm(f => (f ? { ...f, ...changes } : f));
 
@@ -92,6 +93,24 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
       await db.months.bulkPut(applyRecurrenceToMonths(rec, await db.months.toArray(), selectedMonthId));
     });
     setForm(null);
+  };
+
+  const applyToSelectedMonth = async (rec: Recorrencia) => {
+    const label = monthLabel(selectedMonthId);
+    const outcome = await db.transaction('rw', db.months, async () => {
+      const target = await db.months.get(selectedMonthId);
+      if (!target) return 'missing' as const;
+      const result = addRecurrenceToMonth(rec, target, await db.months.get(shiftMonth(selectedMonthId, -1)));
+      if (result.status === 'added') await db.months.put(result.month);
+      return result.status;
+    });
+    const messages = {
+      added: `"${rec.descricao}" adicionada a ${label}.`,
+      exists: `"${rec.descricao}" já existe em ${label}.`,
+      inactive: `"${rec.descricao}" não está ativa em ${label} (recorrência desativada ou fora das parcelas).`,
+      missing: `O mês ${label} ainda não foi criado.`
+    };
+    setNotice(messages[outcome]);
   };
 
   const toggleAtivo = (rec: Recorrencia) =>
@@ -116,6 +135,12 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
           <Plus className="w-4 h-4" /> Nova
         </button>
       </div>
+
+      {notice && (
+        <p role="status" className="text-xs text-fg-2 bg-raised border border-line rounded-lg p-2">
+          {notice}
+        </p>
+      )}
 
       {form && (
         <form onSubmit={save} className="bg-panel border border-line rounded-xl p-3 space-y-3">
@@ -267,6 +292,14 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={() => applyToSelectedMonth(rec)}
+                  className="text-subtle hover:text-pos p-1 transition"
+                  title={`Aplicar a ${monthLabel(selectedMonthId)}`}
+                  aria-label={`Aplicar a ${monthLabel(selectedMonthId)}`}
+                >
+                  <CalendarPlus className="w-4 h-4" />
+                </button>
                 <button
                   onClick={() => setForm(toForm(rec))}
                   className="text-subtle hover:text-pos p-1 transition"

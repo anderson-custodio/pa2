@@ -236,6 +236,19 @@ export function generateNextMonth(source: MonthRecord, recorrencias: Recorrencia
   };
 }
 
+export type AddRecurrenceResult = { status: 'added'; month: MonthRecord } | { status: 'inactive' | 'exists' };
+
+/** Adds the recurrence item to one month unless it is inactive there or an equivalent item already exists. */
+export function addRecurrenceToMonth(rec: Recorrencia, target: MonthRecord, previous?: MonthRecord): AddRecurrenceResult {
+  if (!isActiveIn(rec, target.id)) return { status: 'inactive' };
+  const key = rec.kind === 'saida' ? 'saidas' : 'entradas';
+  if (target[key].some(item => matchesRecurrence(item, rec))) return { status: 'exists' };
+  return {
+    status: 'added',
+    month: { ...target, [key]: [...target[key], itemFromRecurrence(rec, target.id, previous)], updatedAt: new Date().toISOString() }
+  };
+}
+
 /**
  * Adds a new recurrence to months that already exist: same year as `selectedMonthId`, from the installment-1 month
  * (or the selected month when there are no installments) onwards. Existing items are never touched, so a month that
@@ -244,16 +257,11 @@ export function generateNextMonth(source: MonthRecord, recorrencias: Recorrencia
 export function applyRecurrenceToMonths(rec: Recorrencia, months: MonthRecord[], selectedMonthId: string): MonthRecord[] {
   const year = selectedMonthId.slice(0, 4);
   const start = rec.mesInicial && rec.parcelaTotal ? rec.mesInicial : selectedMonthId;
-  const key = rec.kind === 'saida' ? 'saidas' : 'entradas';
   const byId = new Map(months.map(m => [m.id, m]));
   return months
-    .filter(m => m.id.startsWith(year) && m.id >= start && isActiveIn(rec, m.id))
-    .filter(m => !m[key].some(item => matchesRecurrence(item, rec)))
-    .map(m => ({
-      ...m,
-      [key]: [...m[key], itemFromRecurrence(rec, m.id, byId.get(shiftMonth(m.id, -1)))],
-      updatedAt: new Date().toISOString()
-    }));
+    .filter(m => m.id.startsWith(year) && m.id >= start)
+    .map(m => addRecurrenceToMonth(rec, m, byId.get(shiftMonth(m.id, -1))))
+    .flatMap(r => (r.status === 'added' ? [r.month] : []));
 }
 
 const paidValue = (i?: CashFlowItem) => (i?.pago ? i.valor : 0);

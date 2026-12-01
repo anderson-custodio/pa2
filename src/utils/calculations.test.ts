@@ -3,6 +3,7 @@ import { CashFlowItem, InvestmentItem, MonthRecord, Recorrencia } from '../types
 import {
   calculateMonthSummary,
   countsInBalance,
+  addRecurrenceToMonth,
   applyRecurrenceToMonths,
   createEmptyMonth,
   generateNextMonth,
@@ -280,5 +281,22 @@ describe('applyRecurrenceToMonths', () => {
   it('adds inflows to entradas and ignores inactive recurrences', () => {
     expect(applyRecurrenceToMonths(rec({ kind: 'entrada', valorFixo: 1 }), all, '2026-01')[0].entradas).toHaveLength(1);
     expect(applyRecurrenceToMonths(rec({ ativo: false }), all, '2026-01')).toEqual([]);
+  });
+});
+
+describe('addRecurrenceToMonth', () => {
+  it('adds to one month, using the previous month as the variable-value hint', () => {
+    const r = rec({ descricao: 'Luz', valorFixo: null });
+    const previous = month({ id: '2026-11', saidas: [flow({ descricao: 'Luz', valor: 80, recorrenciaId: r.id })] });
+    const result = addRecurrenceToMonth(r, month({ id: '2026-12' }), previous);
+    expect(result.status).toBe('added');
+    if (result.status === 'added') expect(result.month.saidas[0]).toMatchObject({ valor: 0, valorSugerido: 80 });
+  });
+
+  it('reports why nothing was added', () => {
+    const r = rec({ descricao: 'Luz', valorFixo: 1 });
+    expect(addRecurrenceToMonth(r, month({ saidas: [flow({ descricao: 'Luz' })] })).status).toBe('exists');
+    expect(addRecurrenceToMonth({ ...r, ativo: false }, month()).status).toBe('inactive');
+    expect(addRecurrenceToMonth({ ...r, mesInicial: '2026-01', parcelaTotal: 2 }, month({ id: '2026-11' })).status).toBe('inactive');
   });
 });
