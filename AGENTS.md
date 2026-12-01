@@ -35,6 +35,7 @@ migration_report.md              totals recalculated vs cached in the sheet, wit
 scripts/migrate_xlsx_to_json.py  workbook -> contas_db.json
 src/types/finance.ts             data model (single source of truth for shapes)
 src/utils/calculations.ts        all business rules (pure functions, unit tested)
+src/utils/quotes.ts              Yahoo ticker price fetch/parse (pure, unit tested)
 src/utils/db.ts                  Dexie schema, export/import (sync), backup timestamps
 src/App.tsx                      header (year/month selects, Novo mês, Backup), tabs, update handler
 src/components/MonthlyFlowView   "Fluxo Mensal": inflows/outflows, due list, vínculos
@@ -208,7 +209,7 @@ balances that counted unvested RSU (Jul 24 to Dez 25). The app's numbers are the
   year's last month), "Novo mês", "Backup" with the stale-backup badge.
 - Fluxo Mensal: summary cards, Vencimentos card (tap = mark paid), items grouped by Categoria, tap row = toggle paid,
   tap value = edit, "usar" applies `valorSugerido`, "Tornar recorrente", vínculos editor (chain icon).
-- Patrimônio: rates (USD/BTC refresh from Coinbase; stock prices are manual), "Novo ticker", investments with previous
+- Patrimônio: rates (USD/BTC refresh from Coinbase; ticker prices refresh from Yahoo in the APK, manual elsewhere), "Novo ticker", investments with previous
   value and variation, liquidity, "não vested" badge, warning when a ticker has no price; debts, assets and
   receivables with previous value and variation.
 - Card bills are entered as one total per card (no CSV import, by user decision).
@@ -219,7 +220,7 @@ balances that counted unvested RSU (Jul 24 to Dez 25). The app's numbers are the
 |---|---|---|
 | `api.coinbase.com/v2/exchange-rates?currency=USD|BTC` | USD→BRL, BTC→BRL | No key, CORS `*`. Rounded to 4 decimals. |
 | AwesomeAPI | not used | Returns HTTP 429 `QuotaExceeded` without an API key. |
-| Yahoo `query1.finance.yahoo.com/v8/finance/chart/<T>` | not used yet | Has stock prices but sends no CORS header: blocked in browsers. Usable from a native HTTP client (see APK). |
+| Yahoo `query1.finance.yahoo.com/v8/finance/chart/<T>` | ticker prices (`meta.regularMarketPrice`), APK only | Unofficial, no key, no CORS header: browsers block it, so the button fetches tickers only when `Capacitor.isNativePlatform()`. Prices are saved in `month.rates.precos` and reach the browser through cloud sync. A failing ticker keeps its previous price. Tickers must be Yahoo symbols in the instrument's own currency. |
 
 ## Distribution status
 
@@ -238,7 +239,7 @@ No hosting, by design. Options and their state:
      and publishes a GitHub Release `v1.0.<run>` with `pa2-1.0.<run>.apk`. `versionCode` = run number.
    - The keystore and its password are kept outside the repo by the owner. Never replace them: an APK signed with
      another key cannot update the installed app, and uninstalling wipes the app's IndexedDB.
-   - Stock quotes through Yahoo are not wired yet; with `CapacitorHttp` they can be fetched from the native app.
+   - Stock quotes: `src/utils/quotes.ts` (`fetchTickerPrices`) runs through `CapacitorHttp` in the native app only.
 
 Privacy: builds contain no personal data (verified by searching the bundles). The repository must not contain it
 either: `Contas.xlsx`, `contas_db.json`, `contas_db_*.json` and `migration_report.md` are git-ignored. Keep the repo

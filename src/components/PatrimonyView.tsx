@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Plus, Trash2, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { DebtItem, InvestmentItem, MonthRecord, Moeda } from '../types/finance';
 import {
@@ -8,12 +9,15 @@ import {
   liquidityDays,
   resolveInvestmentBrl
 } from '../utils/calculations';
+import { fetchTickerPrices } from '../utils/quotes';
 
 interface Props {
   month: MonthRecord;
   previousMonth?: MonthRecord;
   onUpdate: (update: (m: MonthRecord) => MonthRecord) => void;
 }
+
+const isNative = Capacitor.isNativePlatform();
 
 const INPUT_CLASS =
   'bg-surface border border-line rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-accent';
@@ -160,10 +164,15 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
       };
       const [usdBrl, btcBrl] = await Promise.all([toBrl('USD'), toBrl('BTC')]);
       if (isNaN(usdBrl) || isNaN(btcBrl)) throw new Error('resposta sem cotações');
-      setRates({ usdBrl, btcBrl });
+      const tickers = isNative ? Object.keys(month.rates.precos) : [];
+      const quotes = await fetchTickerPrices(tickers);
+      save(m => ({ rates: { ...m.rates, usdBrl, btcBrl, precos: { ...m.rates.precos, ...quotes.prices } } }));
+      if (quotes.failed.length > 0) {
+        setRatesError(`Sem cotação para ${quotes.failed.join(', ')}. O preço anterior foi mantido; edite manualmente se precisar.`);
+      }
     } catch (err: unknown) {
       const reason = err instanceof Error ? err.message : 'erro desconhecido';
-      setRatesError(`Não foi possível atualizar USD/BTC (${reason}). Edite manualmente.`);
+      setRatesError(`Não foi possível atualizar as cotações (${reason}). Edite manualmente.`);
     } finally {
       setLoadingRates(false);
     }
@@ -231,7 +240,7 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
             className="flex items-center gap-1.5 bg-raised hover:bg-raised-2 border border-line-strong text-xs text-pos-soft px-2.5 py-1.5 rounded-lg transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingRates ? 'animate-spin' : ''}`} />
-            Atualizar USD/BTC
+            {isNative ? 'Atualizar cotações' : 'Atualizar USD/BTC'}
           </button>
         </div>
         {ratesError && (
