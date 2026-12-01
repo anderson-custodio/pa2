@@ -300,3 +300,12 @@ describe('addRecurrenceToMonth', () => {
     expect(addRecurrenceToMonth({ ...r, mesInicial: '2026-01', parcelaTotal: 2 }, month({ id: '2026-11' })).status).toBe('inactive');
   });
 });
+
+describe('deleted recurrences', () => {
+  it('never generate items, neither in a new month nor in existing ones', () => {
+    const gone = rec({ descricao: 'Luz', valorFixo: 1, excluidaEm: '2026-11-02T00:00:00Z' });
+    expect(generateNextMonth(month(), [gone]).saidas).toEqual([]);
+    expect(applyRecurrenceToMonths(gone, [month({ id: '2026-12' })], '2026-12')).toEqual([]);
+    expect(addRecurrenceToMonth(gone, month()).status).toBe('inactive');
+  });
+});

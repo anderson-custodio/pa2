@@ -183,7 +183,7 @@ export function parcelaForMonth(rec: Recorrencia, monthId: string): number | und
 }
 
 function isActiveIn(rec: Recorrencia, monthId: string): boolean {
-  if (!rec.ativo) return false;
+  if (!rec.ativo || rec.excluidaEm) return false;
   const p = parcelaForMonth(rec, monthId);
   return p === undefined || (p >= 1 && p <= (rec.parcelaTotal ?? 0));
 }

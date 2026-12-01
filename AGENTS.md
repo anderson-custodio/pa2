@@ -184,7 +184,7 @@ Optional end-to-end encrypted sync between the two devices through Supabase. The
 - Triggers: 2 s debounce after any Dexie change, window focus, `online`, visibility change and app startup (`startSync()`).
 - Merge: months are last-write-wins by `updatedAt`, except that a local month with no items always loses to a cloud
   month that has data ("Começar do zero" stamps a fresh `updatedAt` and would otherwise wipe the real month). Local
-  edits that were never uploaded and lost are reported as conflicts (warning in `SyncSettings`). Recurrences are merged per item (newest `updatedAt` wins).
+  edits that were never uploaded and lost are reported as conflicts (warning in `SyncSettings`). Recurrences are merged per item (newest `updatedAt` wins). Deleting a recurrence writes a tombstone (`excluidaEm`, `ativo: false`) instead of removing the row, because the merge is a union and another device would otherwise bring it back; every reader must ignore tombstones (`isActiveIn`, the Recorrências list).
 - Dexie v9 only adds the `syncMeta` table. `disableSync()` signs out, clears config and `syncMeta`, and keeps local data.
 - Header indicator next to "Backup": spinner (syncing), check (idle), `CloudOff` (offline), alert (error). The stale-backup
   badge is hidden while status is idle.

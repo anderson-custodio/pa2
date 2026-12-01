@@ -75,7 +75,7 @@ const fromForm = (form: FormState): Recorrencia | null => {
 };
 
 export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
-  const recorrencias = useLiveQuery(() => db.recorrencias.toArray(), []) ?? [];
+  const recorrencias = useLiveQuery(async () => (await db.recorrencias.toArray()).filter(r => !r.excluidaEm), []) ?? [];
   const latestMonth = useLiveQuery(() => db.months.orderBy('id').last(), []);
   const [form, setForm] = useState<FormState | null>(null);
   const [notice, setNotice] = useState('');
@@ -117,7 +117,9 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
     db.recorrencias.put({ ...rec, ativo: !rec.ativo, updatedAt: new Date().toISOString() });
 
   const remove = (rec: Recorrencia) => {
-    if (confirm(`Excluir a recorrência "${rec.descricao}"?`)) db.recorrencias.delete(rec.id);
+    if (!confirm(`Excluir a recorrência "${rec.descricao}"?`)) return;
+    const now = new Date().toISOString();
+    db.recorrencias.put({ ...rec, ativo: false, excluidaEm: now, updatedAt: now });
   };
 
   const sorted = [...recorrencias].sort(

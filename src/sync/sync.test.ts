@@ -86,6 +86,12 @@ describe('merge rules', () => {
     expect(resolveMonth(month('m', t2), real, true)).toEqual({ winner: 'remote', conflict: false });
     expect(resolveMonth(month('m', t2), month('m', t1), true).winner).toBe('local');
   });
+  it('a deletion tombstone beats the older live copy held by another device', () => {
+    const live = rec('a', t1);
+    const tombstone: Recorrencia = { ...rec('a', t2), ativo: false, excluidaEm: t2 };
+    expect(mergeRecorrencias([live], [tombstone])).toEqual([tombstone]);
+    expect(mergeRecorrencias([tombstone], [live])).toEqual([tombstone]);
+  });
   it('merges recurrences per item', () => {
     const merged = mergeRecorrencias([rec('a', t2, 'local'), rec('b', t1)], [rec('a', t1, 'remote'), rec('c', t1)]);
     expect(merged.map(r => [r.id, r.descricao])).toEqual([['a', 'local'], ['b', 'b'], ['c', 'c']]);
@@ -182,6 +188,26 @@ describe('syncOnce', () => {
     expect(result.pushed).toBe(0);
     expect((await phone.getMonths())[0].dividas).toHaveLength(1);
     expect(remote.rows.get('2026-11')!.version).toBe(1);
+  });
+
+  it('propagates a recurrence deletion instead of letting the other device resurrect it', async () => {
+    const remote = new FakeRemote();
+    const a = new FakeLocal();
+    const b = new FakeLocal();
+    a.recs = [rec('x', '2026-01-01T00:00:00Z'), rec('y', '2026-01-01T00:00:00Z')];
+    await syncOnce(remote, a, key);
+    await syncOnce(remote, b, key);
+
+    const gone = { ...a.recs[0], ativo: false, excluidaEm: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z' };
+    a.recs = [gone, a.recs[1]];
+    await syncOnce(remote, a, key);
+    await syncOnce(remote, b, key);
+    await syncOnce(remote, a, key);
+
+    for (const device of [a, b]) {
+      expect(device.recs.find(r => r.id === 'x')?.excluidaEm).toBe('2026-01-02T00:00:00Z');
+      expect(device.recs.filter(r => !r.excluidaEm).map(r => r.id)).toEqual(['y']);
+    }
   });
 
   it('keeps local-only recurrences while adopting remote ones', async () => {

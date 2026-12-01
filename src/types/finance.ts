@@ -39,6 +39,8 @@ export interface Recorrencia {
   parcelaTotal?: number;
   vinculos?: Vinculo[];
   ativo: boolean;
+  /** Tombstone: a deleted recurrence is kept so the deletion syncs; without it another device would resurrect it. */
+  excluidaEm?: string;
   updatedAt: string;
 }
 
