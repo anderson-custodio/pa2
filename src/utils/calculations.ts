@@ -231,6 +231,26 @@ export function generateNextMonth(source: MonthRecord, recorrencias: Recorrencia
   };
 }
 
+/**
+ * Adds a new recurrence to months that already exist: same year as `selectedMonthId`, from the installment-1 month
+ * (or the selected month when there are no installments) onwards. Existing items are never touched, so a month that
+ * already has an equivalent item is skipped. Returns only the months that changed.
+ */
+export function applyRecurrenceToMonths(rec: Recorrencia, months: MonthRecord[], selectedMonthId: string): MonthRecord[] {
+  const year = selectedMonthId.slice(0, 4);
+  const start = rec.mesInicial && rec.parcelaTotal ? rec.mesInicial : selectedMonthId;
+  const key = rec.kind === 'saida' ? 'saidas' : 'entradas';
+  const byId = new Map(months.map(m => [m.id, m]));
+  return months
+    .filter(m => m.id.startsWith(year) && m.id >= start && isActiveIn(rec, m.id))
+    .filter(m => !m[key].some(item => matchesRecurrence(item, rec)))
+    .map(m => ({
+      ...m,
+      [key]: [...m[key], itemFromRecurrence(rec, m.id, byId.get(shiftMonth(m.id, -1)))],
+      updatedAt: new Date().toISOString()
+    }));
+}
+
 const paidValue = (i?: CashFlowItem) => (i?.pago ? i.valor : 0);
 
 export const VINCULO_ALVOS: { alvo: VinculoAlvo; label: string; operacaoPadrao: Vinculo['operacao'] }[] = [

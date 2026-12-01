@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, Trash2, Pencil, ToggleLeft, ToggleRight, X } from 'lucide-react';
 import { FlowKind, Recorrencia, Vinculo } from '../types/finance';
-import { formatBRL, monthLabel, parcelaForMonth, shiftMonth } from '../utils/calculations';
+import { applyRecurrenceToMonths, formatBRL, monthLabel, parcelaForMonth, shiftMonth } from '../utils/calculations';
 import { db } from '../utils/db';
 import { VinculosEditor, formatVinculos } from './VinculosEditor';
 
@@ -86,7 +86,11 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
     if (!form) return;
     const rec = fromForm(form);
     if (!rec) return;
-    await db.recorrencias.put(rec);
+    await db.transaction('rw', db.recorrencias, db.months, async () => {
+      await db.recorrencias.put(rec);
+      if (form.id) return;
+      await db.months.bulkPut(applyRecurrenceToMonths(rec, await db.months.toArray(), selectedMonthId));
+    });
     setForm(null);
   };
 

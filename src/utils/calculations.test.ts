@@ -3,6 +3,7 @@ import { CashFlowItem, InvestmentItem, MonthRecord, Recorrencia } from '../types
 import {
   calculateMonthSummary,
   countsInBalance,
+  applyRecurrenceToMonths,
   createEmptyMonth,
   generateNextMonth,
   liquidityDays,
@@ -232,5 +233,35 @@ describe('createEmptyMonth', () => {
     expect(m.label).toBe('Mar 27');
     expect(calculateMonthSummary(m).saldoProjetado).toBe(0);
     expect(m.rates.precos).toEqual({});
+  });
+});
+
+describe('applyRecurrenceToMonths', () => {
+  const m = (id: string, over: Partial<MonthRecord> = {}) => month({ id, label: id, ...over });
+  const all = [m('2025-12'), m('2026-01'), m('2026-02'), m('2026-03'), m('2027-01')];
+
+  it('fills existing months of the selected year from the selected month when there are no installments', () => {
+    const r = rec({ descricao: 'Caixinha', valorFixo: 100 });
+    const changed = applyRecurrenceToMonths(r, all, '2026-02');
+    expect(changed.map(x => x.id)).toEqual(['2026-02', '2026-03']);
+    expect(changed[0].saidas[0]).toMatchObject({ descricao: 'Caixinha', valor: 100, pago: false, recorrenciaId: r.id });
+  });
+
+  it('starts at the installment-1 month and stops after the last installment', () => {
+    const r = rec({ valorFixo: 50, mesInicial: '2026-02', parcelaTotal: 2 });
+    const changed = applyRecurrenceToMonths(r, all, '2026-03');
+    expect(changed.map(x => [x.id, x.saidas[0].parcelaAtual])).toEqual([['2026-02', 1], ['2026-03', 2]]);
+  });
+
+  it('skips months that already hold an equivalent item and never edits existing items', () => {
+    const existing = flow({ descricao: 'Caixinha Marena', valor: 999, pago: true });
+    const r = rec({ descricao: 'Caixinha', valorFixo: 100 });
+    const changed = applyRecurrenceToMonths(r, [m('2026-02', { saidas: [existing] }), m('2026-03')], '2026-02');
+    expect(changed.map(x => x.id)).toEqual(['2026-03']);
+  });
+
+  it('adds inflows to entradas and ignores inactive recurrences', () => {
+    expect(applyRecurrenceToMonths(rec({ kind: 'entrada', valorFixo: 1 }), all, '2026-01')[0].entradas).toHaveLength(1);
+    expect(applyRecurrenceToMonths(rec({ ativo: false }), all, '2026-01')).toEqual([]);
   });
 });

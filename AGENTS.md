@@ -130,6 +130,13 @@ All totals are computed from items at read time; nothing aggregated is stored. M
   `valorBrl` refreshed from the source month rates.
 - The header asks for confirmation when the current month still has unpaid outflows or items without value.
 
+### New recurrence on existing months (`applyRecurrenceToMonths`)
+
+Saving a **new** recurrence also adds it to months that already exist: same year as the month selected in the app, from the
+"Mês da parcela 1" month (or the selected month when there are no installments) onwards, only where the recurrence is active
+and no equivalent item exists (`matchesRecurrence`). Existing items are never modified. Editing a recurrence does not touch
+any month; use "Tornar recorrente" or edit the items directly.
+
 ### Vínculos (links)
 
 A flow item can carry `vinculos: { alvo, nome, operacao }[]`. While the item is **paid**, its value is added to
