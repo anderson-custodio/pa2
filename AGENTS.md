@@ -41,6 +41,7 @@ src/components/MonthlyFlowView   "Fluxo Mensal": inflows/outflows, due list, ví
 src/components/PatrimonyView     "Patrimônio": rates, investments, debts, assets, receivables
 src/components/DashboardView     "Dashboard": charts over months
 src/components/RecurrencesView   "Recorrências": recurring bills/incomes
+src/theme.ts                    theme preference, `dark` class, `theme-color`, `useResolvedTheme`
 src/components/SyncModal         "Backup e sincronização": export/import JSON
 src/components/VinculosEditor    shared editor for links (vínculos)
 src/components/ErrorBoundary     fallback UI instead of a blank screen
@@ -86,6 +87,18 @@ on the month read fresh from the DB by id. Never write a month object captured f
 - `ExchangeRates`: `usdBrl`, `btcBrl`, `precos: Record<ticker, price in own currency>` (e.g. ABC, XYZ).
 - `DebtItem` (`categoria`: Cartão/Financiamento/Empréstimo), `AssetItem`, `ReceivableItem`: `descricao` + `valor`.
 - `BackupPayload`: `schemaVersion` (2), `exportedAt`, `deviceTag`, `months`, `recorrencias`.
+
+## Theme and colours
+
+- Light, dark and automatic (system) themes. Preference in localStorage `pa2:theme` (absent = system), cycled by the header button;
+  `src/theme.ts` toggles the `dark` class on `<html>` and updates `theme-color`; an inline script in `index.html` avoids a flash.
+- Components never use raw palette classes. They use semantic Tailwind tokens backed by CSS variables in `src/index.css`:
+  `surface/panel/raised/line/fg/muted/subtle` for neutrals, `accent` for buttons and focus, `pos` (blue, income/gain),
+  `neg` (orange, expense/debt), `warn` (yellow, attention). Recharts colours live in `PALETTES` in `DashboardView.tsx`.
+- The palette is colour-blind safe (Okabe-Ito): the owner has red-green, brown-green, pink-white and purple-blue confusion.
+  Never use red, green, pink, brown or purple. Meaning must also be carried by a sign, icon, label or line style
+  (e.g. the semaforo shows "saudável/atenção/crítico", dashed lines for secondary series).
+- After editing `tailwind.config.js` restart `npm run dev`; Tailwind does not reload it.
 
 ## Business rules (`src/utils/calculations.ts`)
 

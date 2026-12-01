@@ -7,7 +7,7 @@ const MIN_PASSPHRASE_LENGTH = 8;
 const MINUTE_MS = 60_000;
 
 const INPUT_CLASS =
-  'w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-emerald-500';
+  'w-full bg-surface border border-line-strong rounded-lg px-3 py-2 text-xs text-fg placeholder:text-faint focus:outline-none focus:border-accent';
 
 interface FormValues {
   url: string;
@@ -59,7 +59,7 @@ const statusLine = (state: SyncState): string => {
 };
 
 const ErrorBox: React.FC<{ message: string }> = ({ message }) => (
-  <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs p-3 rounded-xl text-left">
+  <div className="flex items-start gap-2 bg-neg/10 border border-neg/30 text-neg-soft text-xs p-3 rounded-xl text-left">
     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
     <span>{message}</span>
   </div>
@@ -74,7 +74,7 @@ const Field: React.FC<{
   disabled: boolean;
 }> = ({ label, value, onChange, secret, placeholder, disabled }) => (
   <label className="block space-y-1 text-left">
-    <span className="text-[11px] font-medium text-slate-400">{label}</span>
+    <span className="text-[11px] font-medium text-muted">{label}</span>
     <input
       type={secret ? 'password' : 'text'}
       value={value}
@@ -119,7 +119,7 @@ const SetupForm: React.FC = () => {
 
   return (
     <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3">
-      <p className="text-xs text-slate-400 leading-relaxed text-left">
+      <p className="text-xs text-muted leading-relaxed text-left">
         Os dados são cifrados no aparelho antes de ir para a nuvem. Se você perder a senha de cifra, a cópia da nuvem
         não pode ser lida.
       </p>
@@ -139,7 +139,7 @@ const SetupForm: React.FC = () => {
       <button
         type="submit"
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold py-3 rounded-xl transition"
+        className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-xs font-semibold py-3 rounded-xl transition"
       >
         <Cloud className="w-4 h-4" /> {busy ? 'Ativando...' : 'Ativar sincronização'}
       </button>
@@ -177,14 +177,14 @@ const ConfiguredPanel: React.FC<{ state: SyncState }> = ({ state }) => {
   return (
     <div className="space-y-3">
       <div className="text-xs space-y-1">
-        <p className="text-slate-300 break-all">Conta: {email ?? '(desconhecida)'}</p>
-        <p className={state.status === 'error' ? 'text-rose-300' : state.status === 'offline' ? 'text-amber-300' : 'text-slate-400'}>
+        <p className="text-fg-2 break-all">Conta: {email ?? '(desconhecida)'}</p>
+        <p className={state.status === 'error' ? 'text-neg-soft' : state.status === 'offline' ? 'text-warn-soft' : 'text-muted'}>
           {statusLine(state)}
         </p>
       </div>
 
       {state.conflicts.length > 0 && (
-        <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs p-3 rounded-xl">
+        <div className="flex items-start gap-2 bg-warn/10 border border-warn/30 text-warn-soft text-xs p-3 rounded-xl">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             Estes meses tinham edições locais que foram substituídas por uma versão mais nova da nuvem:{' '}
@@ -198,17 +198,17 @@ const ConfiguredPanel: React.FC<{ state: SyncState }> = ({ state }) => {
       <button
         onClick={handleSyncNow}
         disabled={busy || state.status === 'syncing'}
-        className="w-full flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-xs font-semibold py-3 rounded-xl transition"
+        className="w-full flex items-center justify-center gap-2 bg-raised hover:bg-raised-2 border border-line-strong disabled:opacity-60 text-fg text-xs font-semibold py-3 rounded-xl transition"
       >
         <RefreshCw className={`w-4 h-4 ${busy || state.status === 'syncing' ? 'animate-spin' : ''}`} /> Sincronizar agora
       </button>
       <button
         onClick={handleDisable}
-        className="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold py-3 rounded-xl transition"
+        className="w-full bg-raised hover:bg-raised-2 border border-line-strong text-fg text-xs font-semibold py-3 rounded-xl transition"
       >
         Desativar neste aparelho
       </button>
-      <p className="text-[11px] text-slate-500 leading-relaxed">
+      <p className="text-[11px] text-subtle leading-relaxed">
         Desativar só interrompe a sincronização neste aparelho. Os dados locais são mantidos e a cópia da nuvem não é
         apagada.
       </p>
@@ -221,7 +221,7 @@ export const SyncSettings: React.FC = () => {
 
   return (
     <section className="space-y-3">
-      <h3 className="text-sm font-bold text-slate-100">Sincronização na nuvem</h3>
+      <h3 className="text-sm font-bold text-fg">Sincronização na nuvem</h3>
       {state.status === 'off' ? <SetupForm /> : <ConfiguredPanel state={state} />}
     </section>
   );

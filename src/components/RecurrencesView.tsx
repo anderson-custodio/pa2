@@ -38,7 +38,7 @@ const EMPTY_FORM: FormState = {
 };
 
 const INPUT_CLASS =
-  'w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-emerald-500';
+  'w-full bg-surface border border-line rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-accent';
 
 const toForm = (rec: Recorrencia): FormState => ({
   id: rec.id,
@@ -104,24 +104,24 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-slate-200">Recorrências ({recorrencias.length})</h2>
+        <h2 className="text-sm font-semibold text-fg">Recorrências ({recorrencias.length})</h2>
         <button
           onClick={() => setForm(EMPTY_FORM)}
-          className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition"
+          className="flex items-center gap-1.5 bg-accent hover:bg-accent-hover text-white text-xs font-semibold px-3 py-2 rounded-lg transition"
         >
           <Plus className="w-4 h-4" /> Nova
         </button>
       </div>
 
       {form && (
-        <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-3">
+        <form onSubmit={save} className="bg-panel border border-line rounded-xl p-3 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-300">{form.id ? 'Editar recorrência' : 'Nova recorrência'}</span>
-            <button type="button" onClick={() => setForm(null)} className="text-slate-400 hover:text-slate-200">
+            <span className="text-xs font-semibold text-fg-2">{form.id ? 'Editar recorrência' : 'Nova recorrência'}</span>
+            <button type="button" onClick={() => setForm(null)} className="text-muted hover:text-fg">
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs text-slate-400">
+          <div className="grid grid-cols-2 gap-2 text-xs text-muted">
             <label className="space-y-1">
               <span>Tipo de lançamento</span>
               <select
@@ -162,7 +162,7 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
                 type="checkbox"
                 checked={form.variavel}
                 onChange={e => patch({ variavel: e.target.checked })}
-                className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0"
+                className="rounded border-line-strong bg-surface text-accent focus:ring-0"
               />
               Valor variável
             </label>
@@ -205,22 +205,22 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
                 type="checkbox"
                 checked={form.ativo}
                 onChange={e => patch({ ativo: e.target.checked })}
-                className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0"
+                className="rounded border-line-strong bg-surface text-accent focus:ring-0"
               />
               Ativa
             </label>
           </div>
           <button
             type="submit"
-            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 rounded-lg transition"
+            className="w-full bg-accent hover:bg-accent-hover text-white text-xs font-semibold py-2 rounded-lg transition"
           >
             Salvar
           </button>
         </form>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-xl divide-y divide-slate-800/80">
-        {sorted.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhuma recorrência.</p>}
+      <div className="bg-panel border border-line rounded-xl divide-y divide-line/80">
+        {sorted.length === 0 && <p className="p-6 text-center text-sm text-subtle">Nenhuma recorrência.</p>}
         {sorted.map(rec => {
           const parcela = parcelaForMonth(rec, selectedMonthId);
           const endMonth = rec.mesInicial && rec.parcelaTotal ? shiftMonth(rec.mesInicial, rec.parcelaTotal - 1) : undefined;
@@ -228,24 +228,24 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
             <div key={rec.id} className={`p-3 flex items-start gap-3 ${rec.ativo ? '' : 'opacity-50'}`}>
               <button onClick={() => toggleAtivo(rec)} className="mt-0.5 shrink-0" title={rec.ativo ? 'Desativar' : 'Ativar'}>
                 {rec.ativo ? (
-                  <ToggleRight className="w-6 h-6 text-emerald-400" />
+                  <ToggleRight className="w-6 h-6 text-pos" />
                 ) : (
-                  <ToggleLeft className="w-6 h-6 text-slate-500" />
+                  <ToggleLeft className="w-6 h-6 text-subtle" />
                 )}
               </button>
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-center gap-2">
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded ${
-                      rec.kind === 'saida' ? 'bg-rose-500/10 text-rose-300' : 'bg-emerald-500/10 text-emerald-300'
+                      rec.kind === 'saida' ? 'bg-neg/10 text-neg-soft' : 'bg-pos/10 text-pos-soft'
                     }`}
                   >
                     {rec.kind === 'saida' ? 'saída' : 'entrada'}
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">{rec.tipo}</span>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-raised text-fg-2">{rec.tipo}</span>
                 </div>
-                <p className="text-sm font-medium text-slate-100 truncate">{rec.descricao}</p>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+                <p className="text-sm font-medium text-fg truncate">{rec.descricao}</p>
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted">
                   <span>{rec.valorFixo === null ? 'variável' : formatBRL(rec.valorFixo)}</span>
                   {rec.diaVencimento && <span>dia {rec.diaVencimento}</span>}
                   {parcela !== undefined && rec.parcelaTotal && (
@@ -265,14 +265,14 @@ export const RecurrencesView: React.FC<Props> = ({ selectedMonthId }) => {
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={() => setForm(toForm(rec))}
-                  className="text-slate-500 hover:text-sky-400 p-1 transition"
+                  className="text-subtle hover:text-pos p-1 transition"
                   title="Editar"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => remove(rec)}
-                  className="text-slate-500 hover:text-rose-400 p-1 transition"
+                  className="text-subtle hover:text-neg p-1 transition"
                   title="Excluir"
                 >
                   <Trash2 className="w-4 h-4" />

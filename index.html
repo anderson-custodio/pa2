@@ -1,13 +1,21 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#0f172a" />
+    <script>
+      (function () {
+        var t = localStorage.getItem('pa2:theme');
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0f172a' : '#f8fafc');
+      })();
+    </script>
     <title>PA2</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
-  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30">
+  <body class="bg-surface text-fg antialiased selection:bg-accent/30">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

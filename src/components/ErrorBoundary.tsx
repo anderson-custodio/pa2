@@ -18,12 +18,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 space-y-3 text-sm">
-        <p className="font-semibold text-rose-300">Algo deu errado</p>
-        <p className="text-xs text-rose-200 break-words">{this.state.error.message}</p>
+      <div className="bg-neg/10 border border-neg/30 rounded-xl p-4 space-y-3 text-sm">
+        <p className="font-semibold text-neg-soft">Algo deu errado</p>
+        <p className="text-xs text-neg-soft break-words">{this.state.error.message}</p>
         <button
           onClick={() => window.location.reload()}
-          className="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition"
+          className="bg-raised hover:bg-raised-2 border border-line-strong text-fg text-xs font-semibold px-3 py-1.5 rounded-lg transition"
         >
           Recarregar
         </button>

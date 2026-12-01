@@ -30,10 +30,10 @@ export const WelcomeView: React.FC = () => {
   return (
     <div className="max-w-md mx-auto py-12 space-y-5 text-center">
       <div className="space-y-2">
-        <h1 className="text-lg font-bold text-slate-100">Bem-vindo ao PA2 · Patrimônio a Dois</h1>
-        <p className="text-sm text-slate-400 leading-relaxed">
+        <h1 className="text-lg font-bold text-fg">Bem-vindo ao PA2 · Patrimônio a Dois</h1>
+        <p className="text-sm text-muted leading-relaxed">
           Os dados ficam só neste aparelho. Para começar, importe o backup JSON salvo no seu Drive
-          (por exemplo, <code className="text-slate-300">contas_db.json</code>) ou comece um mês vazio.
+          (por exemplo, <code className="text-fg-2">contas_db.json</code>) ou comece um mês vazio.
         </p>
       </div>
 
@@ -41,32 +41,32 @@ export const WelcomeView: React.FC = () => {
       <button
         onClick={() => fileInputRef.current?.click()}
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-semibold py-3 rounded-xl transition"
+        className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-sm font-semibold py-3 rounded-xl transition"
       >
         <Upload className="w-4 h-4" /> {busy ? 'Importando...' : 'Importar backup'}
       </button>
       <button
         onClick={startFromScratch}
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold py-3 rounded-xl transition"
+        className="w-full flex items-center justify-center gap-2 bg-raised hover:bg-raised-2 border border-line-strong text-fg text-sm font-semibold py-3 rounded-xl transition"
       >
         <FilePlus2 className="w-4 h-4" /> Começar do zero
       </button>
       <button
         onClick={() => setShowSync(open => !open)}
         disabled={busy}
-        className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold py-3 rounded-xl transition"
+        className="w-full flex items-center justify-center gap-2 bg-raised hover:bg-raised-2 border border-line-strong text-fg text-sm font-semibold py-3 rounded-xl transition"
       >
         <Cloud className="w-4 h-4" /> Configurar sincronização
       </button>
       {showSync && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div className="bg-panel border border-line rounded-2xl p-4">
           <SyncSettings />
         </div>
       )}
 
       {error && (
-        <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 p-3 rounded-xl">{error}</p>
+        <p className="text-xs text-neg-soft bg-neg/10 border border-neg/30 p-3 rounded-xl">{error}</p>
       )}
     </div>
   );

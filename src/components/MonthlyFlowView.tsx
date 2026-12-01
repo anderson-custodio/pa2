@@ -28,9 +28,10 @@ interface Props {
   onUpdate: (update: (m: MonthRecord) => MonthRecord) => void;
 }
 
-const SEMAFORO_TEXT = { verde: 'text-emerald-400', amarelo: 'text-amber-400', vermelho: 'text-rose-400' };
+const SEMAFORO_TEXT = { verde: 'text-pos', amarelo: 'text-warn', vermelho: 'text-neg' };
+const SEMAFORO_LABEL = { verde: 'saudável', amarelo: 'atenção', vermelho: 'crítico' };
 const INPUT_CLASS =
-  'bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500';
+  'bg-surface border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-accent';
 
 const keyOf = (kind: FlowKind): FlowKey => (kind === 'saida' ? 'saidas' : 'entradas');
 
@@ -57,7 +58,7 @@ interface ValueEditorProps {
 const ValueEditor: React.FC<ValueEditorProps> = ({ item, onCommit }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const color = item.kind === 'saida' ? 'text-rose-300' : 'text-emerald-300';
+  const color = item.kind === 'saida' ? 'text-neg-soft' : 'text-pos-soft';
   const suggestion = item.valor === 0 ? item.valorSugerido : undefined;
 
   const commit = () => {
@@ -81,7 +82,7 @@ const ValueEditor: React.FC<ValueEditorProps> = ({ item, onCommit }) => {
           if (e.key === 'Enter') commit();
           if (e.key === 'Escape') setEditing(false);
         }}
-        className="w-28 bg-slate-950 border border-emerald-500 rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none"
+        className="w-28 bg-surface border border-accent rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none"
       />
     );
   }
@@ -91,7 +92,7 @@ const ValueEditor: React.FC<ValueEditorProps> = ({ item, onCommit }) => {
       {suggestion !== undefined && (
         <button
           onClick={() => onCommit(suggestion)}
-          className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/30 text-sky-300"
+          className="text-[10px] px-1.5 py-0.5 rounded bg-pos/10 border border-pos/30 text-pos-soft"
           title="Usar o último valor"
         >
           usar
@@ -102,7 +103,7 @@ const ValueEditor: React.FC<ValueEditorProps> = ({ item, onCommit }) => {
           setDraft(item.valor ? String(item.valor) : '');
           setEditing(true);
         }}
-        className={`text-sm font-semibold tabular-nums ${item.valor === 0 && suggestion ? 'text-slate-500' : color}`}
+        className={`text-sm font-semibold tabular-nums ${item.valor === 0 && suggestion ? 'text-subtle' : color}`}
       >
         {suggestion !== undefined ? `último: ${formatBRL(suggestion)}` : formatBRL(item.valor)}
       </button>
@@ -181,11 +182,11 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
   return (
     <div className="space-y-4">
       {vencimentos.length > 0 && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div className="px-3 py-2 bg-slate-800/50 text-xs font-semibold text-slate-300 uppercase tracking-wide">
+        <div className="bg-panel border border-line rounded-xl overflow-hidden">
+          <div className="px-3 py-2 bg-raised/50 text-xs font-semibold text-fg-2 uppercase tracking-wide">
             Vencimentos
           </div>
-          <div className="divide-y divide-slate-800/80">
+          <div className="divide-y divide-line/80">
             {vencimentos.map(({ item, data, diasAte }) => (
               <button
                 key={item.id}
@@ -193,8 +194,8 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
                 title="Marcar como paga"
                 className="w-full flex items-center justify-between gap-2 p-3 text-left"
               >
-                <span className="text-sm font-medium text-slate-100 truncate">{item.descricao}</span>
-                <span className={`text-xs shrink-0 ${diasAte < 0 ? 'text-rose-400' : 'text-amber-400'}`}>
+                <span className="text-sm font-medium text-fg truncate">{item.descricao}</span>
+                <span className={`text-xs shrink-0 ${diasAte < 0 ? 'text-neg' : 'text-warn'}`}>
                   {vencimentoText(diasAte, data)}
                 </span>
               </button>
@@ -204,27 +205,30 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <span className="text-xs text-slate-400">Entradas</span>
-          <p className="text-lg font-bold text-emerald-400">{formatBRL(summary.totalEntradas)}</p>
-          <span className="text-[11px] text-slate-500">pendentes {formatBRL(summary.totalEntradasPendentes)}</span>
+        <div className="bg-panel border border-line rounded-xl p-3">
+          <span className="text-xs text-muted">Entradas</span>
+          <p className="text-lg font-bold text-pos">{formatBRL(summary.totalEntradas)}</p>
+          <span className="text-[11px] text-subtle">pendentes {formatBRL(summary.totalEntradasPendentes)}</span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <span className="text-xs text-slate-400">Saídas</span>
-          <p className="text-lg font-bold text-rose-400">{formatBRL(summary.totalSaidas)}</p>
-          <span className="text-[11px] text-slate-500">pendentes {formatBRL(summary.totalSaidasPendentes)}</span>
+        <div className="bg-panel border border-line rounded-xl p-3">
+          <span className="text-xs text-muted">Saídas</span>
+          <p className="text-lg font-bold text-neg">{formatBRL(summary.totalSaidas)}</p>
+          <span className="text-[11px] text-subtle">pendentes {formatBRL(summary.totalSaidasPendentes)}</span>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <span className="text-xs text-slate-400">Saldo do mês</span>
-          <p className={`text-lg font-bold ${summary.saldoFluxoMes >= 0 ? 'text-sky-400' : 'text-rose-400'}`}>
+        <div className="bg-panel border border-line rounded-xl p-3">
+          <span className="text-xs text-muted">Saldo do mês</span>
+          <p className={`text-lg font-bold ${summary.saldoFluxoMes >= 0 ? 'text-pos' : 'text-neg'}`}>
             {formatBRL(summary.saldoFluxoMes)}
           </p>
         </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <span className="text-xs text-slate-400">Comprometimento{incompleto && ' (previsto)'}</span>
-          <p className={`text-lg font-bold ${compromissoColor}`}>{taxaExibida.toFixed(1)}%</p>
+        <div className="bg-panel border border-line rounded-xl p-3">
+          <span className="text-xs text-muted">Comprometimento{incompleto && ' (previsto)'}</span>
+          <p className={`text-lg font-bold ${compromissoColor}`}>
+            {taxaExibida.toFixed(1)}%
+            <span className="ml-1.5 text-[11px] font-medium">{SEMAFORO_LABEL[semaforo(taxaExibida)]}</span>
+          </p>
           {incompleto && (
-            <span className="text-[11px] text-slate-500">
+            <span className="text-[11px] text-subtle">
               lançado {summary.taxaComprometimento.toFixed(1)}% · saldo previsto {formatBRL(summary.saldoFluxoPrevisto)}
             </span>
           )}
@@ -232,19 +236,19 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
       </div>
 
       {summary.contasSemValor > 0 && (
-        <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs p-2.5 rounded-xl">
+        <div className="flex items-center gap-2 bg-warn/10 border border-warn/30 text-warn-soft text-xs p-2.5 rounded-xl">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {summary.contasSemValor} {summary.contasSemValor === 1 ? 'conta sem valor' : 'contas sem valor'}
         </div>
       )}
 
-      <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+      <div className="flex bg-panel p-1 rounded-xl border border-line">
         <button
           onClick={() => setActiveKind('saida')}
           className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition ${
             activeKind === 'saida'
-              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-neg/20 text-neg-soft border border-neg/40'
+              : 'text-muted hover:text-fg'
           }`}
         >
           <ArrowDownCircle className="w-4 h-4" />
@@ -254,8 +258,8 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
           onClick={() => setActiveKind('entrada')}
           className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition ${
             activeKind === 'entrada'
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              : 'text-slate-400 hover:text-slate-200'
+              ? 'bg-pos/20 text-pos-soft border border-pos/40'
+              : 'text-muted hover:text-fg'
           }`}
         >
           <ArrowUpCircle className="w-4 h-4" />
@@ -263,7 +267,7 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
         </button>
       </div>
 
-      <form onSubmit={handleAdd} className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-3">
+      <form onSubmit={handleAdd} className="bg-panel border border-line rounded-xl p-3 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
           <input
             type="text"
@@ -296,7 +300,7 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
           />
           <button
             type="submit"
-            className="sm:col-span-2 flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition"
+            className="sm:col-span-2 flex items-center justify-center gap-1.5 bg-accent hover:bg-accent-hover text-white text-xs font-semibold px-3 py-2 rounded-lg transition"
           >
             <Plus className="w-4 h-4" /> Adicionar
           </button>
@@ -304,20 +308,20 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
       </form>
 
       {groups.length === 0 && (
-        <p className="p-6 text-center text-sm text-slate-500 bg-slate-900 border border-slate-800 rounded-xl">
+        <p className="p-6 text-center text-sm text-subtle bg-panel border border-line rounded-xl">
           Nenhum lançamento nesta categoria.
         </p>
       )}
 
       {groups.map(([groupTipo, groupItems]) => (
-        <div key={groupTipo} className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-2 bg-slate-800/50">
-            <span className="text-xs font-semibold text-slate-300 uppercase tracking-wide">{groupTipo}</span>
-            <span className="text-xs font-semibold text-slate-300 tabular-nums">
+        <div key={groupTipo} className="bg-panel border border-line rounded-xl overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 bg-raised/50">
+            <span className="text-xs font-semibold text-fg-2 uppercase tracking-wide">{groupTipo}</span>
+            <span className="text-xs font-semibold text-fg-2 tabular-nums">
               {formatBRL(groupItems.reduce((acc, i) => acc + i.valor, 0))}
             </span>
           </div>
-          <div className="divide-y divide-slate-800/80">
+          <div className="divide-y divide-line/80">
             {groupItems.map(item => (
               <div key={item.id}>
                 <div className="flex items-center justify-between p-3 gap-2">
@@ -326,36 +330,36 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
                     className="flex items-center gap-3 text-left flex-1 min-w-0"
                   >
                     {item.pago ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-pos shrink-0" />
                     ) : (
-                      <Circle className="w-5 h-5 text-slate-600 shrink-0" />
+                      <Circle className="w-5 h-5 text-faint shrink-0" />
                     )}
                     <div className="min-w-0">
                       <span
                         className={`block text-sm font-medium truncate ${
-                          item.pago ? 'text-slate-400 line-through' : 'text-slate-100'
+                          item.pago ? 'text-muted line-through' : 'text-fg'
                         }`}
                       >
                         {item.descricao}
                       </span>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         {item.parcelaAtual && item.parcelaTotal && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-pos/10 text-pos-soft">
                             {item.parcelaAtual}/{item.parcelaTotal}
                           </span>
                         )}
                         {item.diaVencimento && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-raised text-muted">
                             dia {item.diaVencimento}
                           </span>
                         )}
                         {item.recorrenciaId && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-raised text-muted">
                             recorrente
                           </span>
                         )}
                         {item.vinculos?.length ? (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-500/10 text-violet-300 truncate">
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-raised text-fg-2 truncate">
                             {formatVinculos(item.vinculos)}
                           </span>
                         ) : null}
@@ -369,8 +373,8 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
                       onClick={() => setVinculosFor(vinculosFor === item.id ? null : item.id)}
                       className={`p-1 transition ${
                         item.vinculos?.length || vinculosFor === item.id
-                          ? 'text-violet-300'
-                          : 'text-slate-500 hover:text-violet-300'
+                          ? 'text-pos'
+                          : 'text-subtle hover:text-pos'
                       }`}
                       title="Vínculos"
                     >
@@ -382,7 +386,7 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
                           setRecurringFor(recurringFor === item.id ? null : item.id);
                           setVariavel(false);
                         }}
-                        className="text-slate-500 hover:text-emerald-400 p-1 transition"
+                        className="text-subtle hover:text-pos p-1 transition"
                         title="Tornar recorrente"
                       >
                         <Repeat className="w-4 h-4" />
@@ -390,7 +394,7 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
                     )}
                     <button
                       onClick={() => removeItem(item)}
-                      className="text-slate-500 hover:text-rose-400 p-1 transition"
+                      className="text-subtle hover:text-neg p-1 transition"
                       title="Excluir"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -410,18 +414,18 @@ export const MonthlyFlowView: React.FC<Props> = ({ month, onUpdate }) => {
 
                 {recurringFor === item.id && (
                   <div className="flex items-center justify-between gap-2 px-3 pb-3 text-xs">
-                    <label className="flex items-center gap-2 text-slate-400 cursor-pointer">
+                    <label className="flex items-center gap-2 text-muted cursor-pointer">
                       <input
                         type="checkbox"
                         checked={variavel}
                         onChange={e => setVariavel(e.target.checked)}
-                        className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0"
+                        className="rounded border-line-strong bg-surface text-accent focus:ring-0"
                       />
                       Valor variável
                     </label>
                     <button
                       onClick={() => makeRecurring(item)}
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg transition"
+                      className="bg-accent hover:bg-accent-hover text-white font-semibold px-3 py-1.5 rounded-lg transition"
                     >
                       Tornar recorrente
                     </button>

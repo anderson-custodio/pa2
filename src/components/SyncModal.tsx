@@ -92,22 +92,22 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div className="bg-panel border border-line rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-100">Backup e sincronização</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-200">
+          <h2 className="text-base font-bold text-fg">Backup e sincronização</h2>
+          <button onClick={onClose} className="text-muted hover:text-fg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <SyncSettings />
 
-        <hr className="border-slate-800" />
+        <hr className="border-line" />
 
-        <p className="text-xs text-slate-400 leading-relaxed">
+        <p className="text-xs text-muted leading-relaxed">
           Seus dados ficam salvos localmente no aparelho (IndexedDB). Para sincronizar com sua esposa, exporte o arquivo JSON para a pasta compartilhada no Google Drive ou importe a versão mais recente dela.
         </p>
-        <p className="text-[11px] text-slate-500 break-all">
+        <p className="text-[11px] text-subtle break-all">
           Armazenamento persistente: {persisted === null ? 'verificando...' : persisted ? 'sim' : 'não'} · origem:{' '}
           {window.location.protocol}//{window.location.host || '(arquivo local)'}
         </p>
@@ -116,26 +116,26 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
           {!isNative && (
             <button
               onClick={handleDownloadJson}
-              className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-3 px-3 rounded-xl transition"
+              className="flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-xs font-semibold py-3 px-3 rounded-xl transition"
             >
               <Download className="w-4 h-4" /> Baixar JSON
             </button>
           )}
           <button
             onClick={handleShareNative}
-            className="flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold py-3 px-3 rounded-xl transition"
+            className="flex items-center justify-center gap-2 bg-raised hover:bg-raised-2 border border-line-strong text-fg text-xs font-semibold py-3 px-3 rounded-xl transition"
           >
             <Share2 className="w-4 h-4" /> Enviar p/ Drive
           </button>
         </div>
 
-        <div className="border-t border-slate-800 pt-4 space-y-3">
+        <div className="border-t border-line pt-4 space-y-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-slate-300 font-medium">Modo de Importação:</span>
+            <span className="text-fg-2 font-medium">Modo de Importação:</span>
             <select
               value={importMode}
               onChange={e => setImportMode(e.target.value as 'merge' | 'replace')}
-              className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-slate-200"
+              className="bg-surface border border-line-strong rounded-lg px-2 py-1 text-fg"
             >
               <option value="merge">Mesclar (Mais recente vence)</option>
               <option value="replace">Substituir tudo</option>
@@ -151,21 +151,21 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
           />
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold py-3 rounded-xl transition"
+            className="w-full flex items-center justify-center gap-2 bg-raised hover:bg-raised-2 border border-line-strong text-fg text-xs font-semibold py-3 rounded-xl transition"
           >
             <Upload className="w-4 h-4" /> Importar JSON do Drive
           </button>
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs p-3 rounded-xl">
+          <div className="flex items-start gap-2 bg-neg/10 border border-neg/30 text-neg-soft text-xs p-3 rounded-xl">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
         {conflicts.length > 0 && (
-          <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs p-3 rounded-xl">
+          <div className="flex items-start gap-2 bg-warn/10 border border-warn/30 text-warn-soft text-xs p-3 rounded-xl">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               Os meses a seguir foram editados nos dois aparelhos e sua versão local foi sobrescrita:{' '}
@@ -175,7 +175,7 @@ export const SyncModal: React.FC<Props> = ({ onClose, onSyncComplete }) => {
         )}
 
         {status && (
-          <div className="flex items-start gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs p-3 rounded-xl">
+          <div className="flex items-start gap-2 bg-pos/10 border border-pos/30 text-pos-soft text-xs p-3 rounded-xl">
             <Check className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{status}</span>
           </div>

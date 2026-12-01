@@ -5,6 +5,9 @@ import {
   Landmark,
   BarChart3,
   CloudCog,
+  Monitor,
+  Sun,
+  Moon,
   CloudOff,
   RefreshCw,
   Check,
@@ -25,9 +28,16 @@ import { SyncModal } from './components/SyncModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { startSync } from './sync/controller';
 import { useSyncState } from './sync/useSync';
+import { ThemePreference, setPreference, usePreference } from './theme';
+
+const THEME_CYCLE: Record<ThemePreference, { next: ThemePreference; title: string; icon: React.ReactNode }> = {
+  system: { next: 'light', title: 'Tema: automático (toque para claro)', icon: <Monitor className="w-4 h-4" /> },
+  light: { next: 'dark', title: 'Tema: claro (toque para escuro)', icon: <Sun className="w-4 h-4" /> },
+  dark: { next: 'system', title: 'Tema: escuro (toque para automático)', icon: <Moon className="w-4 h-4" /> }
+};
 
 const SELECT_CLASS =
-  'bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-500';
+  'bg-panel border border-line-strong rounded-lg px-2 py-1.5 text-sm font-semibold text-fg focus:outline-none focus:border-accent';
 
 type Tab = 'fluxo' | 'patrimonio' | 'dashboard' | 'recorrencias';
 
@@ -35,10 +45,10 @@ const BACKUP_MAX_AGE_DAYS = 7;
 const DAY_MS = 86_400_000;
 
 const SYNC_INDICATORS = {
-  syncing: { title: 'Sincronizando...', icon: <RefreshCw className="w-4 h-4 text-sky-400 animate-spin" /> },
-  idle: { title: 'Sincronizado com a nuvem', icon: <Check className="w-4 h-4 text-emerald-400" /> },
-  offline: { title: 'Sem conexão: sincroniza quando voltar', icon: <CloudOff className="w-4 h-4 text-amber-400" /> },
-  error: { title: 'Erro na sincronização', icon: <AlertTriangle className="w-4 h-4 text-rose-400" /> }
+  syncing: { title: 'Sincronizando...', icon: <RefreshCw className="w-4 h-4 text-pos animate-spin" /> },
+  idle: { title: 'Sincronizado com a nuvem', icon: <Check className="w-4 h-4 text-pos" /> },
+  offline: { title: 'Sem conexão: sincroniza quando voltar', icon: <CloudOff className="w-4 h-4 text-warn" /> },
+  error: { title: 'Erro na sincronização', icon: <AlertTriangle className="w-4 h-4 text-neg" /> }
 } as const;
 
 const backupWarning = (lastExportAt: number | null): string | null => {
@@ -53,6 +63,7 @@ export function App() {
   const [showSync, setShowSync] = useState(false);
   const [lastExportAt, setLastExportAt] = useState(getLastExportAt);
   const syncState = useSyncState();
+  const themePreference = usePreference();
 
   useEffect(() => {
     navigator.storage?.persist?.();
@@ -108,12 +119,12 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-24">
+    <div className="min-h-screen bg-surface text-fg pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
+      <header className="sticky top-0 z-30 bg-surface/90 backdrop-blur border-b border-line/80">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-emerald-400" />
+            <Calendar className="w-4 h-4 text-pos" />
             <select
               aria-label="Ano"
               value={selectedYear}
@@ -148,7 +159,7 @@ export function App() {
             <button
               onClick={handleCloneNextMonth}
               title="Criar o próximo mês a partir das recorrências"
-              className="flex items-center gap-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-emerald-400 px-2.5 py-1.5 rounded-lg transition"
+              className="flex items-center gap-1 bg-panel hover:bg-raised border border-line-strong text-xs text-pos px-2.5 py-1.5 rounded-lg transition"
             >
               <CopyPlus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Novo mês</span>
@@ -159,11 +170,19 @@ export function App() {
             {warning && (
               <button
                 onClick={() => setShowSync(true)}
-                className="text-[10px] font-medium px-2 py-1 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300"
+                className="text-[10px] font-medium px-2 py-1 rounded bg-warn/10 border border-warn/30 text-warn-soft"
               >
                 {warning}
               </button>
             )}
+            <button
+              onClick={() => setPreference(THEME_CYCLE[themePreference].next)}
+              title={THEME_CYCLE[themePreference].title}
+              aria-label={THEME_CYCLE[themePreference].title}
+              className="p-1.5 text-muted hover:text-fg transition"
+            >
+              {THEME_CYCLE[themePreference].icon}
+            </button>
             {syncIndicator && (
               <button
                 onClick={() => setShowSync(true)}
@@ -179,10 +198,12 @@ export function App() {
             )}
             <button
               onClick={() => setShowSync(true)}
-              className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition"
+              title="Backup e sincronização"
+              aria-label="Backup e sincronização"
+              className="flex items-center gap-1.5 bg-panel hover:bg-raised border border-line-strong text-xs font-medium text-fg px-3 py-1.5 rounded-lg transition"
             >
-              <CloudCog className="w-4 h-4 text-sky-400" />
-              <span>Backup</span>
+              <CloudCog className="w-4 h-4 text-pos" />
+              <span className="hidden sm:inline">Backup</span>
             </button>
           </div>
         </div>
@@ -194,7 +215,7 @@ export function App() {
           {loadedMonths?.length === 0 ? (
             <WelcomeView />
           ) : !currentMonth ? (
-            <div className="text-center py-20 text-slate-500 text-sm">Carregando base local...</div>
+            <div className="text-center py-20 text-subtle text-sm">Carregando base local...</div>
           ) : (
             <>
               {activeTab === 'fluxo' && (
@@ -219,12 +240,12 @@ export function App() {
       </main>
 
       {/* Navegação Inferior (Mobile-First) */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800">
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-panel/95 backdrop-blur border-t border-line">
         <div className="max-w-3xl mx-auto flex">
           <button
             onClick={() => setActiveTab('fluxo')}
             className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs font-medium transition ${
-              activeTab === 'fluxo' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'fluxo' ? 'text-pos' : 'text-muted hover:text-fg'
             }`}
           >
             <Wallet className="w-5 h-5" />
@@ -233,7 +254,7 @@ export function App() {
           <button
             onClick={() => setActiveTab('patrimonio')}
             className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs font-medium transition ${
-              activeTab === 'patrimonio' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'patrimonio' ? 'text-pos' : 'text-muted hover:text-fg'
             }`}
           >
             <Landmark className="w-5 h-5" />
@@ -242,7 +263,7 @@ export function App() {
           <button
             onClick={() => setActiveTab('dashboard')}
             className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs font-medium transition ${
-              activeTab === 'dashboard' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'dashboard' ? 'text-pos' : 'text-muted hover:text-fg'
             }`}
           >
             <BarChart3 className="w-5 h-5" />
@@ -251,7 +272,7 @@ export function App() {
           <button
             onClick={() => setActiveTab('recorrencias')}
             className={`flex-1 py-3 flex flex-col items-center gap-1 text-xs font-medium transition ${
-              activeTab === 'recorrencias' ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'recorrencias' ? 'text-pos' : 'text-muted hover:text-fg'
             }`}
           >
             <Repeat className="w-5 h-5" />

@@ -16,8 +16,8 @@ interface Props {
 }
 
 const INPUT_CLASS =
-  'bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-emerald-500';
-const CARD_CLASS = 'bg-slate-900 border border-slate-800 rounded-xl p-3';
+  'bg-surface border border-line rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:border-accent';
+const CARD_CLASS = 'bg-panel border border-line rounded-xl p-3';
 const DEBT_CATEGORIES: DebtItem['categoria'][] = ['Cartão', 'Financiamento', 'Empréstimo'];
 const MOEDAS: Moeda[] = ['BRL', 'USD', 'BTC'];
 
@@ -79,8 +79,8 @@ function ValueList<T extends { id: string; descricao: string; valor: number }>({
   return (
     <section className={`${CARD_CLASS} space-y-2`}>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-200">{title}</h3>
-        <span className="text-xs text-slate-400 tabular-nums">
+        <h3 className="text-sm font-semibold text-fg">{title}</h3>
+        <span className="text-xs text-muted tabular-nums">
           {formatBRL(items.reduce((acc, i) => acc + i.valor, 0))}
         </span>
       </div>
@@ -104,16 +104,16 @@ function ValueList<T extends { id: string; descricao: string; valor: number }>({
               />
               <button
                 onClick={() => onChange(list => list.filter(i => i.id !== item.id))}
-                className="text-slate-500 hover:text-rose-400 p-1 transition"
+                className="text-subtle hover:text-neg p-1 transition"
                 title="Remover"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-muted">
               <span>anterior: {previous === undefined ? '—' : formatBRL(previous.valor)}</span>
               {diff !== undefined && (
-                <span className={diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                <span className={diff >= 0 ? 'text-pos' : 'text-neg'}>
                   {diff >= 0 ? '+' : ''}
                   {formatBRL(diff)}
                 </span>
@@ -124,7 +124,7 @@ function ValueList<T extends { id: string; descricao: string; valor: number }>({
       })}
       <button
         onClick={() => onChange(list => [...list, newItem()])}
-        className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300"
+        className="flex items-center gap-1 text-xs text-pos hover:text-pos-soft"
       >
         <Plus className="w-3.5 h-3.5" /> Adicionar
       </button>
@@ -194,51 +194,51 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
     <div className="space-y-4">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div className={`${CARD_CLASS} col-span-2 sm:col-span-3`}>
-          <span className="text-xs text-slate-400">Patrimônio líquido</span>
-          <p className={`text-2xl font-bold ${summary.saldoProjetado >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+          <span className="text-xs text-muted">Patrimônio líquido</span>
+          <p className={`text-2xl font-bold ${summary.saldoProjetado >= 0 ? 'text-pos' : 'text-neg'}`}>
             {formatBRL(summary.saldoProjetado)}
           </p>
-          <p className="text-xs text-slate-500 mt-1" title="Patrimônio líquido + RSU não vested">
+          <p className="text-xs text-subtle mt-1" title="Patrimônio líquido + RSU não vested">
             Patrimônio potencial{' '}
-            <span className="text-slate-300 font-semibold tabular-nums">{formatBRL(summary.patrimonioPotencial)}</span>{' '}
+            <span className="text-fg-2 font-semibold tabular-nums">{formatBRL(summary.patrimonioPotencial)}</span>{' '}
             <span className="text-[10px]">(Patrimônio líquido + RSU não vested)</span>
           </p>
         </div>
         <div className={CARD_CLASS}>
-          <span className="text-xs text-slate-400">Investimentos</span>
-          <p className="text-base font-bold text-sky-400">{formatBRL(summary.totalInvestimentos)}</p>
+          <span className="text-xs text-muted">Investimentos</span>
+          <p className="text-base font-bold text-pos">{formatBRL(summary.totalInvestimentos)}</p>
         </div>
         <div className={CARD_CLASS}>
-          <span className="text-xs text-slate-400">Bens & Direitos</span>
-          <p className="text-base font-bold text-violet-400">{formatBRL(summary.totalBensDireitos)}</p>
+          <span className="text-xs text-muted">Bens & Direitos</span>
+          <p className="text-base font-bold text-fg">{formatBRL(summary.totalBensDireitos)}</p>
         </div>
         <div className={CARD_CLASS}>
-          <span className="text-xs text-slate-400">A receber</span>
-          <p className="text-base font-bold text-amber-400">{formatBRL(summary.totalEmprestados)}</p>
+          <span className="text-xs text-muted">A receber</span>
+          <p className="text-base font-bold text-warn">{formatBRL(summary.totalEmprestados)}</p>
         </div>
         <div className={CARD_CLASS}>
-          <span className="text-xs text-slate-400">Dívidas</span>
-          <p className="text-base font-bold text-rose-400">{formatBRL(summary.totalDividas)}</p>
+          <span className="text-xs text-muted">Dívidas</span>
+          <p className="text-base font-bold text-neg">{formatBRL(summary.totalDividas)}</p>
         </div>
       </div>
 
       <section className={`${CARD_CLASS} space-y-3`}>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-200">Cotações</h3>
+          <h3 className="text-sm font-semibold text-fg">Cotações</h3>
           <button
             onClick={fetchLiveRates}
             disabled={loadingRates}
-            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-sky-300 px-2.5 py-1.5 rounded-lg transition disabled:opacity-50"
+            className="flex items-center gap-1.5 bg-raised hover:bg-raised-2 border border-line-strong text-xs text-pos-soft px-2.5 py-1.5 rounded-lg transition disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingRates ? 'animate-spin' : ''}`} />
             Atualizar USD/BTC
           </button>
         </div>
         {ratesError && (
-          <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg p-2">{ratesError}</p>
+          <p className="text-xs text-neg-soft bg-neg/10 border border-neg/30 rounded-lg p-2">{ratesError}</p>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          <label className="text-xs text-slate-400 space-y-1">
+          <label className="text-xs text-muted space-y-1">
             <span>USD/BRL</span>
             <Field
               type="number"
@@ -247,7 +247,7 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
               className="w-full"
             />
           </label>
-          <label className="text-xs text-slate-400 space-y-1">
+          <label className="text-xs text-muted space-y-1">
             <span>BTC/BRL</span>
             <Field
               type="number"
@@ -257,7 +257,7 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
             />
           </label>
           {Object.entries(month.rates.precos).map(([ticker, price]) => (
-            <label key={ticker} className="text-xs text-slate-400 space-y-1">
+            <label key={ticker} className="text-xs text-muted space-y-1">
               <span>{ticker}</span>
               <Field
                 type="number"
@@ -283,14 +283,14 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
             placeholder="Novo ticker"
             className={`${INPUT_CLASS} w-32`}
           />
-          <button type="submit" className="text-xs text-emerald-400 hover:text-emerald-300">
+          <button type="submit" className="text-xs text-pos hover:text-pos-soft">
             Adicionar
           </button>
         </form>
       </section>
 
       <section className={`${CARD_CLASS} space-y-2`}>
-        <h3 className="text-sm font-semibold text-slate-200">Investimentos</h3>
+        <h3 className="text-sm font-semibold text-fg">Investimentos</h3>
         {month.investimentos.map(inv => {
           const current = resolveInvestmentBrl(inv, month.rates);
           const previous = previousValueOf(inv.nome);
@@ -299,9 +299,9 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
           const owned = countsInBalance(inv, month.id);
           const expanded = expandedId === inv.id;
           return (
-            <div key={inv.id} className="border border-slate-800 rounded-lg p-2.5 space-y-2">
+            <div key={inv.id} className="border border-line rounded-lg p-2.5 space-y-2">
               {inv.ticker && inv.quantidade && inv.moeda !== 'BTC' && !month.rates.precos[inv.ticker] && (
-                <p className="text-[11px] text-amber-400">
+                <p className="text-[11px] text-warn">
                   Sem preço de {inv.ticker} em Cotações: usando o valor manual.
                 </p>
               )}
@@ -313,8 +313,8 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
                 />
                 {isComputed(inv) ? (
                   <div className="w-32 text-right">
-                    <p className="text-sm font-semibold tabular-nums text-slate-100">{formatBRL(current)}</p>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-sm font-semibold tabular-nums text-fg">{formatBRL(current)}</p>
+                    <p className="text-[10px] text-subtle">
                       {inv.quantidade} × {inv.moeda === 'BTC' ? 'BTC' : inv.ticker}
                     </p>
                   </div>
@@ -328,24 +328,24 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
                 )}
                 <button
                   onClick={() => setExpandedId(expanded ? null : inv.id)}
-                  className="text-slate-500 hover:text-slate-200 p-1"
+                  className="text-subtle hover:text-fg p-1"
                   title="Detalhes"
                 >
                   {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 </button>
                 <button
                   onClick={() => save(m => ({ investimentos: m.investimentos.filter(i => i.id !== inv.id) }))}
-                  className="text-slate-500 hover:text-rose-400 p-1 transition"
+                  className="text-subtle hover:text-neg p-1 transition"
                   title="Remover"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
                 <span>anterior: {previous === undefined ? '—' : formatBRL(previous)}</span>
                 {diff !== undefined && (
-                  <span className={diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                  <span className={diff >= 0 ? 'text-pos' : 'text-neg'}>
                     {diff >= 0 ? '+' : ''}
                     {formatBRL(diff)}
                     {percent !== undefined && ` (${percent >= 0 ? '+' : ''}${percent.toFixed(1)}%)`}
@@ -353,14 +353,14 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
                 )}
                 <span>liquidez: {liquidityDays(inv, month.id)} d</span>
                 {!owned && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                  <span className="px-1.5 py-0.5 rounded bg-warn/10 border border-warn/30 text-warn-soft">
                     não vested
                   </span>
                 )}
               </div>
 
               {expanded && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-slate-400">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted">
                   <label className="space-y-1">
                     <span>Quantidade</span>
                     <Field
@@ -427,7 +427,7 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
                       type="checkbox"
                       checked={inv.contaNoSaldo}
                       onChange={e => updateInvestment(inv.id, { contaNoSaldo: e.target.checked })}
-                      className="rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-0"
+                      className="rounded border-line-strong bg-surface text-accent focus:ring-0"
                     />
                     Conta no saldo
                   </label>
@@ -436,7 +436,7 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
             </div>
           );
         })}
-        <button onClick={addInvestment} className="flex items-center gap-1 text-xs text-emerald-400 hover:text-emerald-300">
+        <button onClick={addInvestment} className="flex items-center gap-1 text-xs text-pos hover:text-pos-soft">
           <Plus className="w-3.5 h-3.5" /> Adicionar
         </button>
       </section>

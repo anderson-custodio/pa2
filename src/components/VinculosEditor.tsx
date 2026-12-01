@@ -10,7 +10,7 @@ interface Props {
 }
 
 const SELECT_CLASS =
-  'bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-emerald-500';
+  'bg-surface border border-line rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-accent';
 
 const ALVO_LABELS: Partial<Record<VinculoAlvo, string>> = { emprestados: 'A receber' };
 
@@ -77,7 +77,7 @@ export const VinculosEditor: React.FC<Props> = ({ vinculos, month, onChange }) =
             <button
               type="button"
               onClick={() => onChange(vinculos.filter((_, i) => i !== index))}
-              className="text-slate-500 hover:text-rose-400 p-1 transition"
+              className="text-subtle hover:text-neg p-1 transition"
               title="Remover vínculo"
             >
               <X className="w-4 h-4" />
@@ -88,11 +88,11 @@ export const VinculosEditor: React.FC<Props> = ({ vinculos, month, onChange }) =
       <button
         type="button"
         onClick={add}
-        className="flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium transition"
+        className="flex items-center gap-1 text-pos hover:text-pos-soft font-medium transition"
       >
         <Plus className="w-3.5 h-3.5" /> Adicionar vínculo
       </button>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-subtle">
         Aplicado quando o lançamento está pago. Parcelas de financiamento incluem juros: abater o valor cheio
         superestima a amortização.
       </p>

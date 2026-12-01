@@ -2,7 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Colour-blind-safe palette (Okabe-Ito): blue = gain/income, orange = loss/expense, yellow = attention.
+ * No red, green, pink, brown or purple. Meaning must also be carried by signs, icons or text, never by hue alone.
+ */
 @layer base {
+  :root {
+    color-scheme: light;
+    --surface: 248 250 252;
+    --panel: 255 255 255;
+    --raised: 241 245 249;
+    --raised-2: 226 232 240;
+    --line: 226 232 240;
+    --line-strong: 203 213 225;
+    --fg: 15 23 42;
+    --fg-2: 51 65 85;
+    --muted: 71 85 105;
+    --subtle: 100 116 139;
+    --faint: 148 163 184;
+    --accent: 0 114 178;
+    --accent-hover: 0 90 143;
+    --pos: 0 90 143;
+    --pos-soft: 0 114 178;
+    --neg: 179 71 0;
+    --neg-soft: 150 58 0;
+    --warn: 133 100 0;
+    --warn-soft: 105 80 0;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --surface: 2 6 23;
+    --panel: 15 23 42;
+    --raised: 30 41 59;
+    --raised-2: 51 65 85;
+    --line: 30 41 59;
+    --line-strong: 51 65 85;
+    --fg: 241 245 249;
+    --fg-2: 203 213 225;
+    --muted: 148 163 184;
+    --subtle: 100 116 139;
+    --faint: 71 85 105;
+    --accent: 0 114 178;
+    --accent-hover: 0 138 206;
+    --pos: 86 180 233;
+    --pos-soft: 143 205 242;
+    --neg: 240 130 60;
+    --neg-soft: 248 170 110;
+    --warn: 240 228 66;
+    --warn-soft: 245 236 130;
+  }
+
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
   }
