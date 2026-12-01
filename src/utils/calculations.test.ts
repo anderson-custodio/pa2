@@ -84,6 +84,23 @@ describe('investments', () => {
     expect(ladder['1 ano']).toBe(100);
     expect(ladder['2 anos']).toBe(150);
   });
+
+  it('counts bank-account assets as available today and reports them separately', () => {
+    const m = month({
+      investimentos: [inv({ valorBrl: 100 })],
+      bensDireitos: [
+        { id: 'a', categoria: 'Conta', descricao: 'Saldo Contas', valor: 40 },
+        { id: 'b', categoria: 'Bem', descricao: 'Carro', valor: 1000 },
+        { id: 'c', descricao: 'Sem categoria', valor: 5 }
+      ]
+    });
+    const ladder = Object.fromEntries(liquidityLadder(m).map(b => [b.label, b.valor]));
+    expect(ladder['0 dia']).toBe(140);
+    const s = calculateMonthSummary(m);
+    expect(s.totalContas).toBe(40);
+    expect(s.totalBensDireitos).toBe(1045);
+    expect(s.saldoProjetado).toBe(1145);
+  });
 });
 
 describe('summary', () => {

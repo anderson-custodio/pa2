@@ -87,6 +87,8 @@ on the month read fresh from the DB by id. Never write a month object captured f
   `vestingEm` (ISO vesting date for RSU tranches; overrides `contaNoSaldo`).
 - `ExchangeRates`: `usdBrl`, `btcBrl`, `precos: Record<ticker, price in own currency>` (e.g. ABC, XYZ).
 - `DebtItem` (`categoria`: Cartão/Financiamento/Empréstimo), `AssetItem`, `ReceivableItem`: `descricao` + `valor`.
+  `AssetItem.categoria` is `Conta` (bank balance, e.g. "Saldo Contas") or `Bem` (missing = `Bem`). `Conta` items count in the
+  liquidity ladder at 0 days and in `totalContas`; they stay inside `totalBensDireitos`, so net worth is unchanged.
 - `BackupPayload`: `schemaVersion` (2), `exportedAt`, `deviceTag`, `months`, `recorrencias`.
 
 ## Theme and colours
@@ -113,7 +115,7 @@ All totals are computed from items at read time; nothing aggregated is stored. M
 | Vested | `vestingEm <= month end` if set, else `contaNoSaldo !== false` |
 | Investment value | BTC: `quantidade × btcBrl`; ticker with price: `quantidade × precos[ticker] × (USD ? usdBrl : 1)`; else `valorBrl` |
 | Liquidity | days from the **month end** to `vencimento` (stable history), else `liquidezDias` |
-| Liquidity ladder | cumulative sum of vested investments with liquidity ≤ 0, 7, 30, 365, 730, 1095, 1825, 3650, 7300 days |
+| Liquidity ladder | cumulative sum of vested investments plus `Conta` assets (0 days) with liquidity ≤ 0, 7, 30, 365, 730, 1095, 1825, 3650, 7300 days |
 | Comprometimento | total outflows ÷ total inflows × 100 (all items, paid or not) |
 | Comprometimento previsto | same, using `valor || valorSugerido` for items without a value; shown when `contasSemValor > 0` |
 | Semáforo | ≤ 70 % green, ≤ 90 % yellow, else red (`SEMAFORO`) |

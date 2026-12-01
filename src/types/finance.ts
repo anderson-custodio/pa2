@@ -71,8 +71,12 @@ export interface DebtItem {
   valor: number;
 }
 
+export type AssetCategoria = 'Conta' | 'Bem';
+
 export interface AssetItem {
   id: string;
+  /** `Conta` = bank balance, available today (counts in the liquidity ladder at 0 days). Missing means `Bem`. */
+  categoria?: AssetCategoria;
   descricao: string;
   valor: number;
 }
@@ -120,6 +124,8 @@ export interface MonthSummary {
   totalDividas: number;
   /** Assets only (house, car, FGTS...); investments are not included. */
   totalBensDireitos: number;
+  /** Part of `totalBensDireitos` held in bank accounts (`categoria === 'Conta'`). */
+  totalContas: number;
   /** Investments (vested) + assets + receivables - debts. */
   saldoProjetado: number;
   /** saldoProjetado + unvested investments. */

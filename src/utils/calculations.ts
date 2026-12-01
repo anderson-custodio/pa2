@@ -86,9 +86,12 @@ export function liquidityDays(inv: InvestmentItem, monthId: string): number {
 }
 
 export function liquidityLadder(month: MonthRecord) {
-  const owned = month.investimentos
-    .filter(i => countsInBalance(i, month.id))
-    .map(i => ({ dias: liquidityDays(i, month.id), valor: resolveInvestmentBrl(i, month.rates) }));
+  const owned = [
+    ...month.investimentos
+      .filter(i => countsInBalance(i, month.id))
+      .map(i => ({ dias: liquidityDays(i, month.id), valor: resolveInvestmentBrl(i, month.rates) })),
+    ...month.bensDireitos.filter(a => a.categoria === 'Conta').map(a => ({ dias: 0, valor: a.valor }))
+  ];
   return LIQUIDITY_BUCKETS.map(b => ({
     ...b,
     valor: sum(owned.filter(o => o.dias <= b.dias).map(o => o.valor))
@@ -111,6 +114,7 @@ export function calculateMonthSummary(month: MonthRecord): MonthSummary {
   const totalEmprestados = val(month.emprestados);
   const totalDividas = val(month.dividas);
   const totalBensDireitos = val(month.bensDireitos);
+  const totalContas = val(month.bensDireitos.filter(a => a.categoria === 'Conta'));
   const saldoProjetado = round2(totalInvestimentos + totalBensDireitos + totalEmprestados - totalDividas);
 
   const expected = (xs: CashFlowItem[]) => sum(xs.map(i => i.valor || i.valorSugerido || 0));
@@ -137,6 +141,7 @@ export function calculateMonthSummary(month: MonthRecord): MonthSummary {
     totalEmprestados,
     totalDividas,
     totalBensDireitos,
+    totalContas,
     saldoProjetado,
     patrimonioPotencial: round2(saldoProjetado + totalNaoVested),
     gastosPorTipo
@@ -255,7 +260,7 @@ const paidValue = (i?: CashFlowItem) => (i?.pago ? i.valor : 0);
 
 export const VINCULO_ALVOS: { alvo: VinculoAlvo; label: string; operacaoPadrao: Vinculo['operacao'] }[] = [
   { alvo: 'dividas', label: 'Dívida', operacaoPadrao: 'subtrai' },
-  { alvo: 'bensDireitos', label: 'Bem', operacaoPadrao: 'soma' },
+  { alvo: 'bensDireitos', label: 'Bem / Conta', operacaoPadrao: 'soma' },
   { alvo: 'emprestados', label: 'Emprestado', operacaoPadrao: 'subtrai' },
   { alvo: 'investimentos', label: 'Investimento', operacaoPadrao: 'soma' }
 ];

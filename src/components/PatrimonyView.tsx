@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Plus, Trash2, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
-import { DebtItem, InvestmentItem, MonthRecord, Moeda } from '../types/finance';
+import { AssetCategoria, AssetItem, DebtItem, InvestmentItem, MonthRecord, Moeda } from '../types/finance';
 import {
   calculateMonthSummary,
   countsInBalance,
@@ -24,6 +24,7 @@ const INPUT_CLASS =
 const CARD_CLASS = 'bg-panel border border-line rounded-xl p-3';
 const DEBT_CATEGORIES: DebtItem['categoria'][] = ['Cartão', 'Financiamento', 'Empréstimo'];
 const MOEDAS: Moeda[] = ['BRL', 'USD', 'BTC'];
+const ASSET_CATEGORIES: AssetCategoria[] = ['Conta', 'Bem'];
 
 const parseNumber = (raw: string) => {
   const parsed = parseFloat(raw.replace(',', '.'));
@@ -220,6 +221,9 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
         <div className={CARD_CLASS}>
           <span className="text-xs text-muted">Bens & Direitos</span>
           <p className="text-base font-bold text-fg">{formatBRL(summary.totalBensDireitos)}</p>
+          {summary.totalContas > 0 && (
+            <span className="text-[11px] text-subtle">em contas {formatBRL(summary.totalContas)}</span>
+          )}
         </div>
         <div className={CARD_CLASS}>
           <span className="text-xs text-muted">A receber</span>
@@ -476,7 +480,20 @@ export const PatrimonyView: React.FC<Props> = ({ month, previousMonth, onUpdate 
         items={month.bensDireitos}
         previousItems={previousMonth?.bensDireitos}
         onChange={change => save(m => ({ bensDireitos: change(m.bensDireitos) }))}
-        newItem={() => ({ id: crypto.randomUUID(), descricao: 'Novo bem', valor: 0 })}
+        newItem={() => ({ id: crypto.randomUUID(), categoria: 'Bem' as const, descricao: 'Novo bem', valor: 0 })}
+        renderExtra={(item: AssetItem, update) => (
+          <select
+            value={item.categoria ?? 'Bem'}
+            onChange={e => update({ categoria: e.target.value as AssetCategoria })}
+            className={`${INPUT_CLASS} w-20`}
+          >
+            {ASSET_CATEGORIES.map(c => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        )}
       />
 
       <ValueList
